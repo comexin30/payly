@@ -1,0 +1,520 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
+import { formatEGP } from '@/lib/format';
+import { trackEvent } from '@/lib/analyticsClient';
+
+type CheckoutField =
+  | 'customer_name'
+  | 'customer_email'
+  | 'customer_whatsapp'
+  | 'quantity'
+  | 'payment_method'
+  | 'coupon_code'
+  | 'referral_code'
+  | 'terms_accepted';
+
+type FieldErrors = Partial<Record<CheckoutField, string>>;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WHATSAPP_PATTERN = /^\d{6,15}$/;
+
+export function CheckoutForm({ product, selectedVariant, settings }: { product: Product; selectedVariant?: ProductVariant | null; settings: SiteSettings }) {
+  const router = useRouter();
+  const startedRef = useRef(false);
+  const [step, setStep] = useState<'details' | 'pay'>('details');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [orderTotal, setOrderTotal] = useState<number | null>(null);
+  const [orderToken, setOrderToken] = useState<string | null>(null);
+  const [orderPaymentRecipient, setOrderPaymentRecipient] = useState<string | null>(null);
+  const [orderPaymentLink, setOrderPaymentLink] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; total: number } | null>(null);
+  const [couponMessage, setCouponMessage] = useState<string | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
+  const enabledMethods = (['instapay', 'telda'] as const).filter((m) =>
+    m === 'instapay'
+      ? settings.instapay_enabled && Boolean(settings.instapay_username.trim())
+      : settings.telda_enabled && Boolean(settings.telda_username.trim())
+  );
+
+  const [form, setForm] = useState({
+    customer_name: '',
+    customer_email: '',
+    customer_whatsapp: '',
+    quantity: 1,
+    payment_method: (enabledMethods[0] ?? 'instapay') as PaymentMethod,
+  });
+
+  const unitPrice = selectedVariant?.price_egp ?? product.price_egp;
+  const subtotal = unitPrice * form.quantity;
+  const total = appliedCoupon?.total ?? subtotal;
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    trackEvent('checkout_started', { product_id: product.id, path: `/checkout/${product.slug}`, metadata: { product_variant_id: selectedVariant?.id ?? null } });
+  }, [product.id, product.slug, selectedVariant?.id]);
+
+  function clearFieldError(field: CheckoutField) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function focusFirstError(errors: FieldErrors) {
+    const firstField = Object.keys(errors)[0] as CheckoutField | undefined;
+    if (!firstField) return;
+    requestAnimationFrame(() => {
+      const wrapper = document.querySelector<HTMLElement>(`[data-checkout-field="${firstField}"]`);
+      wrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const focusable = wrapper?.querySelector<HTMLElement>('input, select, button, [tabindex]:not([tabindex="-1"])');
+      window.setTimeout(() => focusable?.focus({ preventScroll: true }), 220);
+    });
+  }
+
+  function validateDetails(): FieldErrors {
+    const errors: FieldErrors = {};
+    const name = form.customer_name.trim();
+    const email = form.customer_email.trim();
+    const whatsapp = form.customer_whatsapp.trim();
+
+    if (!name) errors.customer_name = 'Enter your full name.';
+    else if (name.length < 2) errors.customer_name = 'Your name must contain at least 2 characters.';
+
+    if (!email) errors.customer_email = 'Enter your email address.';
+    else if (!EMAIL_PATTERN.test(email)) errors.customer_email = 'Enter a valid email address, for example name@example.com.';
+
+    if (whatsapp && !WHATSAPP_PATTERN.test(whatsapp)) {
+      errors.customer_whatsapp = 'WhatsApp must contain 6–15 digits only, with no spaces, letters, + sign, or decimals.';
+    }
+
+    if (!Number.isInteger(form.quantity) || form.quantity < 1) errors.quantity = 'Quantity must be a whole number of at least 1.';
+    else if (form.quantity > product.max_quantity) errors.quantity = `You can order at most ${product.max_quantity}.`;
+
+    if (!enabledMethods.includes(form.payment_method as 'instapay' | 'telda')) {
+      errors.payment_method = 'Choose an available payment method.';
+    }
+
+    if (!termsAccepted) errors.terms_accepted = 'Please accept the Terms, Refund Policy, and Privacy Policy to place the order.';
+
+    return errors;
+  }
+
+  function mapServerErrors(data: { issues?: { fieldErrors?: Record<string, string[]> }; error?: string }): FieldErrors {
+    const fields = data.issues?.fieldErrors;
+    if (!fields) return {};
+    const allowed = new Set<CheckoutField>([
+      'customer_name', 'customer_email', 'customer_whatsapp', 'quantity', 'payment_method', 'coupon_code', 'referral_code', 'terms_accepted',
+    ]);
+    const next: FieldErrors = {};
+    Object.entries(fields).forEach(([key, messages]) => {
+      if (allowed.has(key as CheckoutField) && messages?.[0]) next[key as CheckoutField] = messages[0];
+    });
+    return next;
+  }
+
+  async function applyCoupon() {
+    if (!couponCode.trim()) {
+      setAppliedCoupon(null);
+      setCouponMessage(null);
+      clearFieldError('coupon_code');
+      return;
+    }
+    setCheckingCoupon(true);
+    setCouponMessage(null);
+    clearFieldError('coupon_code');
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_slug: product.slug,
+          product_variant_id: selectedVariant?.id,
+          quantity: form.quantity,
+          code: couponCode.trim(),
+          email: EMAIL_PATTERN.test(form.customer_email.trim()) ? form.customer_email.trim() : undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAppliedCoupon(null);
+        setCouponMessage(data.error ?? 'Coupon could not be applied.');
+        return;
+      }
+      setAppliedCoupon({ code: data.code, discount: Number(data.discount_egp), total: Number(data.total_egp) });
+      setCouponMessage(`Coupon ${data.code} applied.`);
+    } catch {
+      setCouponMessage('Could not check this coupon right now. Please try again.');
+    } finally {
+      setCheckingCoupon(false);
+    }
+  }
+
+  async function handleCreateOrder(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const validationErrors = validateDetails();
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      focusFirstError(validationErrors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...form,
+          customer_name: form.customer_name.trim(),
+          customer_email: form.customer_email.trim(),
+          customer_whatsapp: form.customer_whatsapp.trim(),
+          product_slug: product.slug,
+          product_variant_id: selectedVariant?.id,
+          coupon_code: appliedCoupon?.code || couponCode.trim() || undefined,
+          referral_code: referralCode.trim() || undefined,
+          terms_accepted: termsAccepted,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        const serverFields = mapServerErrors(data);
+        const message = String(data.error ?? 'Something went wrong.');
+
+        if (/referral/i.test(message)) serverFields.referral_code = message;
+        else if (/coupon/i.test(message)) serverFields.coupon_code = message;
+        else if (/quantity|at most/i.test(message)) serverFields.quantity = message;
+        else if (/payment method/i.test(message)) serverFields.payment_method = message;
+
+        if (Object.keys(serverFields).length > 0) {
+          setFieldErrors(serverFields);
+          focusFirstError(serverFields);
+        } else {
+          setError(message);
+        }
+        return;
+      }
+
+      setOrderNumber(data.order_number);
+      setOrderTotal(Number(data.total_egp));
+      setOrderToken(String(data.guest_token || '').trim());
+      setOrderPaymentRecipient(String(data.payment_recipient || '').trim());
+      setOrderPaymentLink(data.payment_link ? String(data.payment_link).trim() : null);
+      setStep('pay');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const payableTotal = orderTotal ?? total;
+
+  if (step === 'pay' && orderNumber) {
+    return (
+      <div className="premium-panel animate-rise overflow-hidden p-0">
+        <div className="border-b border-purple/10 bg-gradient-to-r from-purple-pale via-white to-[#eef7ff] px-6 py-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-purple/70">Order ready for payment</p>
+              <p className="mt-1 font-bold text-ink">{orderNumber}</p>
+              {selectedVariant && <p className="mt-1 text-xs font-semibold text-purple">{product.name} · {selectedVariant.name}</p>}
+            </div>
+            <span className="rounded-full border border-emerald/15 bg-emerald-light px-3 py-1 text-[10px] font-bold text-emerald-dark">Manual verification</span>
+          </div>
+        </div>
+
+        <div className="p-6">
+          <p className="text-xs text-ink-soft">Amount to send</p>
+          <p className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{formatEGP(payableTotal)}</p>
+          {appliedCoupon && <p className="mt-1 text-xs font-semibold text-emerald-dark">You saved {formatEGP(appliedCoupon.discount)} with {appliedCoupon.code}.</p>}
+
+          {form.payment_method === 'instapay' ? (
+            <div className="mt-6 space-y-4">
+              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink">{formatEGP(payableTotal)}</strong> via InstaPay to:</p>
+              <div className="rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-4 font-semibold text-ink shadow-sm">
+                {orderPaymentRecipient || 'Recipient unavailable — contact support'}
+              </div>
+              {orderPaymentLink && (
+                <a href={orderPaymentLink} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+                  Open InstaPay <span aria-hidden="true" className="ml-1">↗</span>
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="mt-6 space-y-4">
+              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink">{formatEGP(payableTotal)}</strong> via Telda to:</p>
+              <div className="rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-4 font-semibold text-ink shadow-sm">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</div>
+            </div>
+          )}
+
+          <div className="mt-5 flex gap-3 rounded-xl border border-gold/20 bg-gold-light/55 p-4 text-xs leading-5 text-[#725314]">
+            <span aria-hidden="true" className="text-base">✦</span>
+            <p>Double-check the recipient before sending. Payly never charges your card and never confirms payments automatically; every InstaPay/Telda transfer is checked manually.</p>
+          </div>
+
+          <button
+            onClick={() => orderToken && router.push(`/checkout/confirm/${orderNumber}?token=${encodeURIComponent(orderToken)}`)}
+            disabled={!orderToken}
+            className="mt-6 w-full btn-primary disabled:opacity-60"
+          >
+            I&apos;ve completed the payment <span className="ml-1 transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleCreateOrder} noValidate className="premium-panel animate-rise overflow-hidden p-0">
+      <div className="border-b border-purple/10 bg-gradient-to-r from-purple-pale via-white to-[#eef7ff] px-6 py-5">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-purple/70">Complete your details</p>
+            <p className="mt-1 text-lg font-extrabold text-ink">{product.name}</p>
+            {selectedVariant && <p className="mt-1 text-xs font-semibold text-purple">{selectedVariant.name}</p>}
+          </div>
+          <div className="text-right">
+            <p className="text-2xl font-extrabold tracking-tight text-ink">{formatEGP(total)}</p>
+            {appliedCoupon && <p className="text-[10px] font-semibold text-emerald-dark">−{formatEGP(appliedCoupon.discount)} saved</p>}
+          </div>
+        </div>
+      </div>
+
+      <div className="p-6">
+        <div className="space-y-5">
+          <Field id="customer_name" label="Full name" error={fieldErrors.customer_name} required>
+            <input
+              id="customer_name"
+              name="customer_name"
+              autoComplete="name"
+              value={form.customer_name}
+              onChange={(e) => { setForm({ ...form, customer_name: e.target.value }); clearFieldError('customer_name'); }}
+              aria-invalid={Boolean(fieldErrors.customer_name)}
+              aria-describedby={fieldErrors.customer_name ? 'customer_name-error' : undefined}
+              className={`input ${fieldErrors.customer_name ? 'input-error' : ''}`}
+              placeholder="Your full name"
+            />
+          </Field>
+
+          <Field id="customer_email" label="Email" error={fieldErrors.customer_email} required>
+            <input
+              id="customer_email"
+              name="customer_email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={form.customer_email}
+              onChange={(e) => { setForm({ ...form, customer_email: e.target.value }); clearFieldError('customer_email'); }}
+              aria-invalid={Boolean(fieldErrors.customer_email)}
+              aria-describedby={fieldErrors.customer_email ? 'customer_email-error' : undefined}
+              className={`input ${fieldErrors.customer_email ? 'input-error' : ''}`}
+              placeholder="name@example.com"
+            />
+          </Field>
+
+          <Field id="customer_whatsapp" label="WhatsApp number" error={fieldErrors.customer_whatsapp} optional hint="Digits only. We only use it if we need to contact you about this order.">
+            <input
+              id="customer_whatsapp"
+              name="customer_whatsapp"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              pattern="[0-9]*"
+              maxLength={15}
+              value={form.customer_whatsapp}
+              onChange={(e) => {
+                const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 15);
+                setForm({ ...form, customer_whatsapp: digitsOnly });
+                clearFieldError('customer_whatsapp');
+              }}
+              aria-invalid={Boolean(fieldErrors.customer_whatsapp)}
+              aria-describedby={fieldErrors.customer_whatsapp ? 'customer_whatsapp-error' : 'customer_whatsapp-hint'}
+              className={`input ${fieldErrors.customer_whatsapp ? 'input-error' : ''}`}
+              placeholder="01012345678"
+            />
+          </Field>
+
+          <Field id="quantity" label="Quantity" error={fieldErrors.quantity} required hint={`Maximum ${product.max_quantity} per order.`}>
+            <input
+              id="quantity"
+              name="quantity"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={product.max_quantity}
+              step={1}
+              value={form.quantity}
+              onChange={(e) => {
+                const raw = Number(e.target.value);
+                const next = Number.isFinite(raw) ? Math.max(1, Math.min(Math.trunc(raw), product.max_quantity)) : 1;
+                setForm({ ...form, quantity: next });
+                setAppliedCoupon(null);
+                setCouponMessage(null);
+                clearFieldError('quantity');
+              }}
+              aria-invalid={Boolean(fieldErrors.quantity)}
+              aria-describedby={fieldErrors.quantity ? 'quantity-error' : 'quantity-hint'}
+              className={`input ${fieldErrors.quantity ? 'input-error' : ''}`}
+            />
+          </Field>
+
+          <div data-checkout-field="coupon_code">
+            <label htmlFor="coupon" className="flex items-center gap-2 text-sm font-medium text-ink">
+              Coupon code <span className="rounded-full bg-paper-dim px-2 py-0.5 text-[10px] font-semibold text-ink-soft">Optional</span>
+            </label>
+            <div className="mt-2 flex gap-2">
+              <input
+                id="coupon"
+                value={couponCode}
+                onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setAppliedCoupon(null); setCouponMessage(null); clearFieldError('coupon_code'); }}
+                className={`input ${fieldErrors.coupon_code || (couponMessage && !appliedCoupon) ? 'input-error' : ''}`}
+                placeholder="SAVE10"
+                aria-invalid={Boolean(fieldErrors.coupon_code || (couponMessage && !appliedCoupon))}
+                aria-describedby={fieldErrors.coupon_code ? 'coupon_code-error' : undefined}
+              />
+              <button type="button" onClick={applyCoupon} disabled={checkingCoupon || !couponCode.trim()} className="btn-secondary shrink-0 px-4">
+                {checkingCoupon ? 'Checking…' : 'Apply'}
+              </button>
+            </div>
+            {(fieldErrors.coupon_code || couponMessage) && (
+              <p id="coupon_code-error" role={fieldErrors.coupon_code ? 'alert' : undefined} className={`mt-2 text-xs font-medium ${fieldErrors.coupon_code || !appliedCoupon ? 'text-danger' : 'text-emerald-dark'}`}>
+                {fieldErrors.coupon_code || couponMessage}
+              </p>
+            )}
+          </div>
+
+          <Field id="referral_code" label="Referral code" error={fieldErrors.referral_code} optional>
+            <input
+              id="referral_code"
+              value={referralCode}
+              onChange={(e) => { setReferralCode(e.target.value.toUpperCase()); clearFieldError('referral_code'); }}
+              className={`input ${fieldErrors.referral_code ? 'input-error' : ''}`}
+              placeholder="Friend's referral code"
+              aria-invalid={Boolean(fieldErrors.referral_code)}
+              aria-describedby={fieldErrors.referral_code ? 'referral_code-error' : undefined}
+            />
+          </Field>
+
+          <fieldset data-checkout-field="payment_method" aria-describedby={fieldErrors.payment_method ? 'payment_method-error' : undefined}>
+            <legend className="text-sm font-medium text-ink">Payment method <span className="text-danger" aria-hidden="true">*</span></legend>
+            {enabledMethods.length === 0 ? (
+              <p role="alert" className="mt-2 rounded-xl border border-danger/20 bg-red-50 p-3 text-sm font-medium text-danger">No payment methods are currently available. Please contact support.</p>
+            ) : (
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                {enabledMethods.map((method) => {
+                  const selected = form.payment_method === method;
+                  return (
+                    <label key={method} className={`payment-option ${selected ? 'payment-option-selected' : ''}`}>
+                      <input
+                        type="radio"
+                        name="payment_method"
+                        value={method}
+                        checked={selected}
+                        onChange={() => { setForm({ ...form, payment_method: method }); clearFieldError('payment_method'); }}
+                        className="sr-only"
+                      />
+                      <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${selected ? 'bg-white/85 text-purple shadow-sm' : 'bg-purple-pale text-purple'}`}>
+                        {method === 'instapay' ? 'I' : 'T'}
+                      </span>
+                      <span className="capitalize">{method}</span>
+                      {selected && <span className="ml-auto text-purple" aria-hidden="true">✓</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            {fieldErrors.payment_method && <p id="payment_method-error" role="alert" className="field-error-text">{fieldErrors.payment_method}</p>}
+          </fieldset>
+
+          <div data-checkout-field="terms_accepted" className={`rounded-xl border p-4 ${fieldErrors.terms_accepted ? 'border-danger/30 bg-red-50' : 'border-line bg-white/55'}`}>
+            <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-ink">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => { setTermsAccepted(e.target.checked); clearFieldError('terms_accepted'); }}
+                className="mt-1 h-4 w-4 accent-purple"
+                aria-invalid={Boolean(fieldErrors.terms_accepted)}
+                aria-describedby={fieldErrors.terms_accepted ? 'terms_accepted-error' : undefined}
+              />
+              <span>
+                I agree to Payly&apos;s <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-purple hover:underline">Terms</a>,{' '}
+                <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-purple hover:underline">Refund Policy</a>, and{' '}
+                <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-purple hover:underline">Privacy Policy</a>.
+              </span>
+            </label>
+            {fieldErrors.terms_accepted && <p id="terms_accepted-error" role="alert" className="field-error-text">{fieldErrors.terms_accepted}</p>}
+          </div>
+        </div>
+
+        {error && (
+          <div role="alert" className="mt-5 rounded-xl border border-danger/20 bg-red-50 px-4 py-3 text-sm font-medium text-danger">
+            {error}
+          </div>
+        )}
+
+        <button type="submit" disabled={submitting || enabledMethods.length === 0} className="mt-6 w-full btn-primary disabled:opacity-60">
+          {submitting ? (
+            <><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Placing order…</>
+          ) : (
+            <>Continue to manual payment <span className="ml-1" aria-hidden="true">→</span></>
+          )}
+        </button>
+        <p className="mt-3 text-center text-[10px] leading-4 text-ink-soft">You will pay in EGP by InstaPay or Telda. No card, wallet, or automatic payment is used on Payly.</p>
+      </div>
+    </form>
+  );
+}
+
+function Field({
+  id,
+  label,
+  error,
+  required = false,
+  optional = false,
+  hint,
+  children,
+}: {
+  id: CheckoutField;
+  label: string;
+  error?: string;
+  required?: boolean;
+  optional?: boolean;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div data-checkout-field={id}>
+      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-ink">
+        <span>{label}</span>
+        {required && <span className="text-danger" aria-hidden="true">*</span>}
+        {optional && <span className="rounded-full bg-paper-dim px-2 py-0.5 text-[10px] font-semibold text-ink-soft">Optional</span>}
+      </label>
+      <div className="mt-2">{children}</div>
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="field-error-text">
+          <span aria-hidden="true">●</span> {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1.5 text-[11px] leading-4 text-ink-soft">{hint}</p>
+      ) : null}
+    </div>
+  );
+}

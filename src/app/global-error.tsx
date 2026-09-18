@@ -1,0 +1,2 @@
+'use client';
+export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }){return <html lang="en"><body><main style={{fontFamily:'Arial,sans-serif',maxWidth:640,margin:'80px auto',padding:24,textAlign:'center'}}><h1>Payly couldn&apos;t load</h1><p>Please try again. No payment is confirmed automatically.</p><button onClick={reset} style={{padding:'10px 18px',cursor:'pointer'}}>Try again</button></main></body></html>}

@@ -74,10 +74,10 @@ export function Navbar({ brandName }: { brandName: string }) {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/[0.92] backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-obsidian/90 backdrop-blur-md">
       <div className="container-page flex h-[68px] items-center justify-between gap-4">
         <Link href="/" className="group flex shrink-0 items-center transition hover:opacity-85" aria-label={`${brandName} home`}>
-          <PaylyWordmark variant="dark" className="h-7 w-auto" label={brandName} />
+          <PaylyWordmark variant="gold" className="h-7 w-auto" label={brandName} />
         </Link>
 
         <nav aria-label="Main" className="hidden h-full items-center gap-7 text-[13px] font-medium sm:flex">
@@ -119,7 +119,7 @@ export function Navbar({ brandName }: { brandName: string }) {
               href="/account/dashboard"
               aria-label="Open your dashboard"
               title={`Dashboard (${userEmail})`}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-white transition hover:bg-[#1B2838]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-accent/35 bg-accent-pale text-accent-bright transition hover:bg-accent hover:text-on-accent"
             >
               <UserIcon />
               <span className="sr-only">Dashboard</span>
@@ -158,7 +158,7 @@ export function Navbar({ brandName }: { brandName: string }) {
       </div>
 
       {open && (
-        <div id={menuId} ref={panelRef} className="border-t border-line bg-surface sm:hidden">
+        <div id={menuId} ref={panelRef} className="border-t border-line bg-obsidian sm:hidden">
           <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3 text-sm">
             {LINKS.map((link) => {
               const active = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);

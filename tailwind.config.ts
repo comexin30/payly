@@ -6,11 +6,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        obsidian: 'rgb(var(--bg-obsidian) / <alpha-value>)',
         canvas: 'rgb(var(--bg-canvas) / <alpha-value>)',
         paper: 'rgb(var(--bg-canvas) / <alpha-value>)',
         surface: 'rgb(var(--bg-surface) / <alpha-value>)',
         recessed: 'rgb(var(--bg-recessed) / <alpha-value>)',
         'paper-dim': 'rgb(var(--bg-recessed) / <alpha-value>)',
+        elevated: 'rgb(var(--bg-elevated) / <alpha-value>)',
         ink: 'rgb(var(--ink-primary) / <alpha-value>)',
         'ink-soft': 'rgb(var(--ink-secondary) / <alpha-value>)',
         'ink-muted': 'rgb(var(--ink-muted) / <alpha-value>)',
@@ -23,10 +25,11 @@ const config: Config = {
           pale: 'rgb(var(--accent-pale) / <alpha-value>)',
           ink: 'rgb(var(--accent-ink) / <alpha-value>)',
         },
+        'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
         emerald: {
-          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
-          dark: 'rgb(var(--accent-hover) / <alpha-value>)',
-          light: 'rgb(var(--accent-pale) / <alpha-value>)',
+          DEFAULT: 'rgb(var(--status-green) / <alpha-value>)',
+          dark: 'rgb(var(--accent) / <alpha-value>)',
+          light: 'rgb(var(--status-green-bg) / <alpha-value>)',
         },
         gold: {
           DEFAULT: 'rgb(var(--amber) / <alpha-value>)',
@@ -35,6 +38,10 @@ const config: Config = {
         'status-blue': {
           DEFAULT: 'rgb(var(--status-blue) / <alpha-value>)',
           bg: 'rgb(var(--status-blue-bg) / <alpha-value>)',
+        },
+        'status-green': {
+          DEFAULT: 'rgb(var(--status-green) / <alpha-value>)',
+          bg: 'rgb(var(--status-green-bg) / <alpha-value>)',
         },
         danger: {
           DEFAULT: 'rgb(var(--danger) / <alpha-value>)',
@@ -54,9 +61,9 @@ const config: Config = {
         '2xl': '22px',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(16, 25, 35, 0.04), 0 8px 24px rgba(16, 25, 35, 0.05)',
-        soft: '0 1px 2px rgba(16, 25, 35, 0.04), 0 16px 40px rgba(16, 25, 35, 0.08)',
-        vault: '0 20px 50px rgba(16, 25, 35, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+        card: '0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px rgba(0, 0, 0, 0.42)',
+        soft: '0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 46px rgba(0, 0, 0, 0.56)',
+        vault: '0 1px 0 rgba(240, 214, 154, 0.14) inset, 0 24px 56px rgba(0, 0, 0, 0.68)',
       },
       maxWidth: { prose: '68ch' },
     },

@@ -91,19 +91,19 @@ export default function AdminSupportPage() {
         <label className="text-xs text-ink-soft">Status<select value={filterStatus} onChange={(e) => { setLoading(true); setError(null); setFilterStatus(e.target.value); }} className="input mt-1 w-auto py-1.5 text-xs"><option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select></label>
       </div>
 
-      {error && <div role="alert" className="mt-5 rounded border border-danger/20 bg-red-50 p-3 text-sm text-danger">{error} <button type="button" onClick={() => load(page, filterStatus)} className="ml-2 font-semibold underline">Retry</button></div>}
+      {error && <div role="alert" className="mt-5 rounded-lg border border-danger/30 bg-danger-bg p-3 text-sm text-danger">{error} <button type="button" onClick={() => load(page, filterStatus)} className="ml-2 font-semibold underline">Retry</button></div>}
       {loading && <p className="mt-6 text-sm text-ink-soft">Loading…</p>}
       {!loading && !error && tickets.length === 0 && <p className="mt-6 text-sm text-ink-soft">No tickets match this filter.</p>}
 
       <div className="mt-6 space-y-4">
         {tickets.map((ticket) => (
-          <div key={ticket.id} className="rounded border border-line bg-white/50 p-5">
+          <div key={ticket.id} className="card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div><p className="text-sm font-medium text-ink">{ticket.name} <span className="font-normal text-ink-soft">— {ticket.email}</span></p><p className="text-xs text-ink-soft">{formatDate(ticket.created_at)}{ticket.order && ` · Order ${ticket.order.order_number} (${ticket.order.status})`}</p></div>
+              <div><p className="text-sm font-medium text-ink">{ticket.name} <span className="font-normal text-ink-soft">— {ticket.email}</span></p><p className="text-xs text-ink-muted tabular">{formatDate(ticket.created_at)}{ticket.order && ` · Order ${ticket.order.order_number} (${ticket.order.status})`}</p></div>
               <select value={ticket.status} onChange={(e) => updateTicket(ticket.id, { status: e.target.value as Ticket['status'] })} disabled={savingId === ticket.id} className="input w-auto py-1.5 text-sm">{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select>
             </div>
             <div className="mt-3 space-y-2">
-              {(ticket.messages?.length ? ticket.messages : []).map((m) => <div key={m.id} className={m.sender_type === 'admin' ? 'rounded bg-paper-dim p-3 text-sm text-ink-soft' : 'rounded border border-line bg-white/60 p-3 text-sm text-ink'}><p className="text-xs font-medium uppercase tracking-wide text-ink-soft">{m.sender_type === 'admin' ? 'You' : ticket.name} · {formatDate(m.created_at)}</p><p className="mt-1 whitespace-pre-wrap">{m.message}</p></div>)}
+              {(ticket.messages?.length ? ticket.messages : []).map((m) => <div key={m.id} className={m.sender_type === 'admin' ? 'rounded-lg border border-accent/20 bg-accent-pale/60 p-3 text-sm text-ink' : 'rounded-lg border border-line bg-recessed/70 p-3 text-sm text-ink'}><p className="text-xs font-medium text-ink-muted">{m.sender_type === 'admin' ? 'You' : ticket.name} · {formatDate(m.created_at)}</p><p className="mt-1 whitespace-pre-wrap">{m.message}</p></div>)}
               {!ticket.messages?.length && <p className="whitespace-pre-wrap text-sm text-ink">{ticket.message}</p>}
             </div>
             <div className="mt-3 flex gap-2"><label htmlFor={`reply-${ticket.id}`} className="sr-only">Write a reply to {ticket.name}</label><textarea id={`reply-${ticket.id}`} rows={2} maxLength={4000} placeholder="Write a reply…" value={drafts[ticket.id] ?? ''} onChange={(e) => setDrafts((prev) => ({ ...prev, [ticket.id]: e.target.value }))} className="input flex-1" /><button type="button" onClick={() => sendReply(ticket.id)} disabled={savingId === ticket.id || !(drafts[ticket.id] ?? '').trim()} className="btn-primary px-4 py-2 text-sm disabled:opacity-60">Send reply</button></div>

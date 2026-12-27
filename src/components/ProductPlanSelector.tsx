@@ -45,11 +45,11 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
     <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_360px]">
       <section className="card animate-rise p-6 sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-recessed/60">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-[#F5F2EB]">
             {product.image_url ? (
               <Image src={product.image_url} alt={product.name} fill sizes="96px" className="object-contain p-3" />
             ) : (
-              <span className="flex h-full items-center justify-center font-display text-4xl font-semibold text-ink">
+              <span className="flex h-full items-center justify-center font-display text-4xl font-semibold text-[#0B0C0E]">
                 {product.name.charAt(0)}
               </span>
             )}
@@ -109,7 +109,7 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
         <div key={selected?.id ?? 'single'} className="animate-plan-change">
           {variants.length > 0 && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-white">{details.planName}</span>
+              <span className="rounded-md border border-accent/30 bg-accent-pale px-3 py-1.5 text-xs font-semibold text-accent-bright">{details.planName}</span>
               <span className="text-sm font-bold text-accent tabular">{formatEGP(details.price)}</span>
               <span className="text-xs text-ink-soft">{details.duration}</span>
             </div>
@@ -159,40 +159,40 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
         </div>
       </section>
 
-      <aside className="vault-panel animate-rise-delay-1 h-fit overflow-hidden rounded-2xl text-white lg:sticky lg:top-24">
-        <div className="border-b border-white/10 p-6">
-          <p className="text-xs font-medium text-accent-bright">Order summary</p>
-          <p className="mt-2 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-white">
+      <aside className="vault-panel animate-rise-delay-1 h-fit overflow-hidden rounded-2xl text-ink lg:sticky lg:top-24">
+        <div className="border-b border-line p-6">
+          <p className="text-xs font-medium text-accent">Order summary</p>
+          <p className="mt-2 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink">
             {details.planName}
           </p>
-          <p className="mt-1 text-sm text-white/60">{details.duration}</p>
-          <p className="mt-5 text-4xl font-bold tracking-tight text-white tabular">{formatEGP(details.price)}</p>
+          <p className="mt-1 text-sm text-ink-soft">{details.duration}</p>
+          <p className="mt-5 text-4xl font-bold tracking-tight text-accent-bright tabular">{formatEGP(details.price)}</p>
         </div>
         <div className="p-6">
           <Link href={checkoutHref} className="btn-primary w-full py-3">
             Continue to checkout
           </Link>
-          <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-xs text-white/75">
+          <ul className="mt-5 space-y-2.5 border-t border-line pt-5 text-xs text-ink-soft">
             <li className="flex gap-2.5">
-              <span className="font-semibold text-accent-bright" aria-hidden="true">✓</span>
+              <span className="font-semibold text-accent" aria-hidden="true">✓</span>
               <span>Exact selected-plan price in EGP</span>
             </li>
             <li className="flex gap-2.5">
-              <span className="font-semibold text-accent-bright" aria-hidden="true">✓</span>
+              <span className="font-semibold text-accent" aria-hidden="true">✓</span>
               <span>Manual InstaPay or Telda verification</span>
             </li>
             <li className="flex gap-2.5">
-              <span className="font-semibold text-accent-bright" aria-hidden="true">✓</span>
+              <span className="font-semibold text-accent" aria-hidden="true">✓</span>
               <span>Live order tracking and support</span>
             </li>
           </ul>
-          <p className="mt-5 text-[11px] leading-4 text-white/45">
+          <p className="mt-5 text-[11px] leading-4 text-ink-muted">
             Payly does not automatically charge a card or convert EGP to another currency.
           </p>
         </div>
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(16,25,35,0.08)] backdrop-blur-md lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-obsidian/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_28px_rgba(0,0,0,0.5)] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-[11px] font-medium text-ink-soft">{details.planName}</p>

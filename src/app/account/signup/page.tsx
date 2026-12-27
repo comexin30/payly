@@ -77,26 +77,26 @@ function SignupPageInner() {
   return (
     <div className="container-page flex min-h-[calc(100vh-150px)] items-center justify-center py-10">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-soft lg:grid-cols-[0.88fr_1.12fr]">
-        <div className="hidden flex-col justify-between bg-ink p-10 text-white lg:flex">
+        <div className="hidden flex-col justify-between border-r border-accent/20 bg-obsidian p-10 text-ink lg:flex">
           <div>
-            <PaylyWordmark variant="light" className="h-7 w-auto" />
-            <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-white">
+            <PaylyWordmark variant="gold" className="h-7 w-auto" />
+            <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink">
               One place for your subscriptions.
             </h2>
-            <p className="mt-3 text-sm leading-6 text-white/65">
+            <p className="mt-3 text-sm leading-6 text-ink-soft">
               Keep your order history, delivery details, and referral code organized.
             </p>
           </div>
-          <ul className="space-y-3 border-t border-white/10 pt-6 text-sm text-white/80">
-            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>EGP pricing with manual verification</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>Saved order history and receipts</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>Verified reviews after delivery</li>
+          <ul className="space-y-3 border-t border-line pt-6 text-sm text-ink-soft">
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>EGP pricing with manual verification</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>Saved order history and receipts</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>Verified reviews after delivery</li>
           </ul>
         </div>
 
         <form onSubmit={handleSubmit} className="p-7 sm:p-10">
           <div className="mb-6 lg:hidden">
-            <PaylyWordmark variant="dark" className="h-6 w-auto" />
+            <PaylyWordmark variant="gold" className="h-6 w-auto" />
           </div>
           <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Create your account</h1>
           <p className="mt-1.5 text-sm text-ink-soft">Track orders and see payment status in one place.</p>

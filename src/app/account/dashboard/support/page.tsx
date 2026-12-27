@@ -49,31 +49,31 @@ export default async function AccountSupportPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl italic text-ink">My support tickets</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">My support tickets</h1>
         <Link
           href="/support"
-          className="rounded bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-emerald-dark"
+          className="btn-primary px-4 py-2 text-sm"
         >
           New message
         </Link>
       </div>
 
       {error ? (
-        <div role="alert" className="mt-8 rounded border border-danger/20 bg-red-50 p-6 text-sm text-danger">We couldn&apos;t load your support messages right now. Please refresh or contact support from the public support page.</div>
+        <div role="alert" className="mt-8 rounded-xl border border-danger/30 bg-danger-bg p-6 text-sm text-danger">We couldn&apos;t load your support messages right now. Please refresh or contact support from the public support page.</div>
       ) : tickets.length === 0 ? (
-        <div className="mt-8 rounded border border-line bg-white/50 p-8 text-center">
+        <div className="card mt-8 p-8 text-center">
           <p className="text-sm text-ink-soft">You haven&apos;t contacted support yet.</p>
         </div>
       ) : (
         <div className="mt-6 space-y-4">
           {tickets.map((ticket) => (
-            <div id={`ticket-${ticket.id}`} key={ticket.id} className="scroll-mt-24 rounded border border-line bg-white/50 p-5">
+            <div id={`ticket-${ticket.id}`} key={ticket.id} className="card scroll-mt-24 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs uppercase tracking-wide text-ink-soft">
+                <span className="text-xs text-ink-muted tabular">
                   {formatDate(ticket.created_at)}
                   {ticket.order ? ` · Order ${ticket.order.order_number}` : ''}
                 </span>
-                <span className="rounded-full border border-line px-3 py-1 text-xs font-medium text-ink">
+                <span className="rounded-md border border-line bg-recessed px-2.5 py-0.5 text-xs font-medium text-ink">
                   {STATUS_LABEL[ticket.status]}
                 </span>
               </div>
@@ -83,8 +83,8 @@ export default async function AccountSupportPage() {
                     key={m.id}
                     className={
                       m.sender_type === 'admin'
-                        ? 'rounded border border-line bg-paper-dim/50 p-4'
-                        : 'rounded bg-white/60 p-4'
+                        ? 'rounded-lg border border-accent/20 bg-accent-pale/60 p-4'
+                        : 'rounded-lg border border-line bg-recessed/70 p-4'
                     }
                   >
                     <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">

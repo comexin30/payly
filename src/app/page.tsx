@@ -18,7 +18,7 @@ function CheckMark() {
   return (
     <svg
       viewBox="0 0 16 16"
-      className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright"
+      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.2"
@@ -40,7 +40,7 @@ export default async function HomePage() {
 
   return (
     <div className="pb-6">
-      <section className="border-b border-line bg-gradient-to-b from-surface to-canvas">
+      <section className="border-b border-line bg-gradient-to-b from-obsidian to-canvas">
         <div className="ledger-grid">
           <div className="container-page grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14 lg:py-20">
             <div className="max-w-xl animate-rise">
@@ -95,15 +95,15 @@ export default async function HomePage() {
               </dl>
             </div>
 
-            <div className="vault-panel animate-rise-delay-1 rounded-2xl p-5 text-white sm:p-6">
-              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="vault-panel animate-rise-delay-1 rounded-2xl p-5 text-ink sm:p-6">
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
                 <div>
-                  <p className="text-xs font-medium text-accent-bright">Live catalog</p>
-                  <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-white">
+                  <p className="text-xs font-medium text-accent">Live catalog</p>
+                  <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink">
                     Featured subscriptions
                   </h2>
                 </div>
-                <span className="rounded-md border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white/80 tabular">
+                <span className="rounded-md border border-accent/25 bg-accent-pale px-2.5 py-1 text-xs font-semibold text-accent-bright tabular">
                   {products.length} {products.length === 1 ? 'app' : 'apps'}
                 </span>
               </div>
@@ -117,9 +117,9 @@ export default async function HomePage() {
                       <Link
                         key={product.id}
                         href={`/services/${product.slug}`}
-                        className="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-accent-bright/45 hover:bg-white/[0.09]"
+                        className="group flex items-center gap-3 rounded-xl border border-line bg-surface/90 p-3 transition hover:border-accent/45 hover:bg-recessed"
                       >
-                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface p-1.5">
+                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F2EB] p-1.5">
                           {product.image_url ? (
                             <Image
                               src={product.image_url}
@@ -129,16 +129,16 @@ export default async function HomePage() {
                               className="h-full w-full object-contain"
                             />
                           ) : (
-                            <span className="font-display text-lg font-semibold text-ink">
+                            <span className="font-display text-lg font-semibold text-[#0B0C0E]">
                               {product.name.charAt(0)}
                             </span>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-white transition-colors group-hover:text-accent-bright">
+                          <p className="truncate text-sm font-semibold text-ink transition-colors group-hover:text-accent-bright">
                             {product.name}
                           </p>
-                          <p className="mt-0.5 text-xs font-medium text-white/65 tabular">
+                          <p className="mt-0.5 text-xs font-medium text-accent tabular">
                             {hasVariants ? 'From ' : ''}{formatEGP(price)}
                           </p>
                         </div>
@@ -147,20 +147,20 @@ export default async function HomePage() {
                   })}
                 </div>
               ) : (
-                <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-8 text-center text-sm text-white/65">
+                <div className="mt-5 rounded-xl border border-line bg-surface p-8 text-center text-sm text-ink-soft">
                   No subscriptions are published yet.
                 </div>
               )}
 
-              <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-4 text-left">
+              <div className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4 text-left">
                 {[
                   ['01', 'Pick a plan'],
                   ['02', 'Pay in EGP'],
                   ['03', 'Verified delivery'],
                 ].map(([num, label], index) => (
                   <div key={num} className={index === 0 ? 'pr-3' : index === 1 ? 'px-3' : 'pl-3'}>
-                    <p className="text-[11px] font-semibold text-accent-bright tabular">{num}</p>
-                    <p className="mt-0.5 text-xs font-medium text-white/85">{label}</p>
+                    <p className="text-[11px] font-semibold text-accent tabular">{num}</p>
+                    <p className="mt-0.5 text-xs font-medium text-ink">{label}</p>
                   </div>
                 ))}
               </div>
@@ -228,27 +228,27 @@ export default async function HomePage() {
 
       <section className="container-page py-12 sm:py-16">
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="vault-panel rounded-2xl p-6 text-white sm:p-7">
-            <p className="text-xs font-medium text-accent-bright">Built for trust</p>
-            <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.025em] text-white sm:text-3xl">
+          <div className="vault-panel rounded-2xl p-6 text-ink sm:p-7">
+            <p className="text-xs font-medium text-accent">Built for trust</p>
+            <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
               Why Payly
             </h2>
-            <ul className="mt-6 space-y-4 text-sm leading-6 text-white/75">
+            <ul className="mt-6 space-y-4 text-sm leading-6 text-ink-soft">
               <li className="flex gap-3">
                 <CheckMark />
-                <span><strong className="font-semibold text-white">Local payment:</strong> InstaPay and Telda transfers only, settled in EGP.</span>
+                <span><strong className="font-semibold text-ink">Local payment:</strong> InstaPay and Telda transfers only, settled in EGP.</span>
               </li>
               <li className="flex gap-3">
                 <CheckMark />
-                <span><strong className="font-semibold text-white">Human verification:</strong> every submission is reviewed manually before delivery.</span>
+                <span><strong className="font-semibold text-ink">Human verification:</strong> every submission is reviewed manually before delivery.</span>
               </li>
               <li className="flex gap-3">
                 <CheckMark />
-                <span><strong className="font-semibold text-white">Order tracking:</strong> inspect payment review and fulfillment updates anytime.</span>
+                <span><strong className="font-semibold text-ink">Order tracking:</strong> inspect payment review and fulfillment updates anytime.</span>
               </li>
               <li className="flex gap-3">
                 <CheckMark />
-                <span><strong className="font-semibold text-white">Direct support:</strong> reach us at {settings.support_email || 'the support page'}{settings.support_whatsapp ? ' or WhatsApp' : ''}.</span>
+                <span><strong className="font-semibold text-ink">Direct support:</strong> reach us at {settings.support_email || 'the support page'}{settings.support_whatsapp ? ' or WhatsApp' : ''}.</span>
               </li>
             </ul>
           </div>

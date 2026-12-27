@@ -49,12 +49,12 @@ export function SupportReplyForm({ ticketId }: { ticketId: string }) {
       <button
         type="submit"
         disabled={submitting || !message.trim()}
-        className="rounded bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-emerald-dark disabled:opacity-60"
+        className="btn-primary px-4 py-2 text-sm disabled:opacity-60"
       >
         {submitting ? 'Sending…' : 'Reply'}
       </button>
       {error && (
-        <p role="alert" className="text-xs text-red-600 sm:basis-full">
+        <p role="alert" className="text-xs text-danger sm:basis-full">
           {error}
         </p>
       )}

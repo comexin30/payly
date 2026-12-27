@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
     <div className="container-page flex min-h-[65vh] items-center justify-center py-10">
       <div className="card w-full max-w-md p-7 sm:p-9">
         <div className="mb-5">
-          <PaylyWordmark variant="dark" className="h-6 w-auto" />
+          <PaylyWordmark variant="gold" className="h-6 w-auto" />
         </div>
         <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Reset your password</h1>
         {sent ? (

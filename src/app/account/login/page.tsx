@@ -44,26 +44,26 @@ function CustomerLoginPageInner() {
   return (
     <div className="container-page flex min-h-[calc(100vh-150px)] items-center justify-center py-10">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-soft lg:grid-cols-[0.92fr_1.08fr]">
-        <div className="hidden flex-col justify-between bg-ink p-10 text-white lg:flex">
+        <div className="hidden flex-col justify-between border-r border-accent/20 bg-obsidian p-10 text-ink lg:flex">
           <div>
-            <PaylyWordmark variant="light" className="h-7 w-auto" />
-            <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-white">
+            <PaylyWordmark variant="gold" className="h-7 w-auto" />
+            <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink">
               Welcome back.
             </h2>
-            <p className="mt-3 text-sm leading-6 text-white/65">
+            <p className="mt-3 text-sm leading-6 text-ink-soft">
               Sign in to manage orders, review delivery details, and reach support.
             </p>
           </div>
-          <ul className="space-y-3 border-t border-white/10 pt-6 text-sm text-white/80">
-            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>Track every order status</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>View subscription delivery details</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>Contact support about an order</li>
+          <ul className="space-y-3 border-t border-line pt-6 text-sm text-ink-soft">
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>Track every order status</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>View subscription delivery details</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>Contact support about an order</li>
           </ul>
         </div>
 
         <form onSubmit={handleSubmit} className="p-7 sm:p-10">
           <div className="mb-6 lg:hidden">
-            <PaylyWordmark variant="dark" className="h-6 w-auto" />
+            <PaylyWordmark variant="gold" className="h-6 w-auto" />
           </div>
           <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Sign in</h1>
           <p className="mt-1.5 text-sm text-ink-soft">View your orders and payment status.</p>

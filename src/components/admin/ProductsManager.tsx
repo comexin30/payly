@@ -243,12 +243,12 @@ export function ProductsManager() {
 
           <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Active (visible on the site)</label>
           <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> Featured on homepage</label>
-          {error && <p role="alert" className="rounded-xl border border-danger/15 bg-red-50 px-4 py-3 text-sm font-medium text-danger sm:col-span-2">{error}</p>}
-          <div className="flex gap-3 sm:col-span-2"><button type="submit" disabled={saving} className="btn-primary px-5 py-2.5 text-sm disabled:opacity-60">{saving ? 'Saving…' : 'Save product'}</button><button type="button" onClick={cancelEditing} className="rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-semibold text-ink-soft hover:bg-paper-dim">Cancel</button></div>
+          {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm font-medium text-danger sm:col-span-2">{error}</p>}
+          <div className="flex gap-3 sm:col-span-2"><button type="submit" disabled={saving} className="btn-primary px-5 py-2.5 text-sm disabled:opacity-60">{saving ? 'Saving…' : 'Save product'}</button><button type="button" onClick={cancelEditing} className="btn-secondary px-5 py-2.5 text-sm">Cancel</button></div>
         </form>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-white shadow-sm"><table className="w-full min-w-[700px] text-sm"><thead className="bg-paper-dim text-left text-xs uppercase tracking-wide text-ink-soft"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Options</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" /></tr></thead><tbody className="divide-y divide-line">
+      <div className="card mt-6 overflow-x-auto"><table className="w-full min-w-[700px] text-sm"><thead className="bg-recessed text-left text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Options</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" /></tr></thead><tbody className="divide-y divide-line">
         {!loading && products.map((product) => { const activeOptions = (product.variants ?? []).filter((variant) => variant.active); return <tr key={product.id}><td className="px-4 py-3 text-ink"><span className="flex items-center gap-3">{product.image_url ? <>
           {/* Product images are admin-provided Supabase URLs; native img is intentional here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

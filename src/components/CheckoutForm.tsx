@@ -477,7 +477,7 @@ export function CheckoutForm({
           <fieldset data-checkout-field="payment_method" aria-describedby={fieldErrors.payment_method ? 'payment_method-error' : undefined}>
             <legend className="text-sm font-medium text-ink">Payment method <span className="text-danger" aria-hidden="true">*</span></legend>
             {enabledMethods.length === 0 ? (
-              <p role="alert" className="mt-2 rounded-xl border border-danger/20 bg-red-50 p-3 text-sm font-medium text-danger">No payment methods are currently available. Please contact support.</p>
+              <p role="alert" className="mt-2 rounded-xl border border-danger/30 bg-danger-bg p-3 text-sm font-medium text-danger">No payment methods are currently available. Please contact support.</p>
             ) : (
               <div className="mt-2 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {enabledMethods.map((method) => {
@@ -492,7 +492,7 @@ export function CheckoutForm({
                         onChange={() => { setForm({ ...form, payment_method: method }); clearFieldError('payment_method'); }}
                         className="sr-only"
                       />
-                      <span className={`relative flex h-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-line ${method === 'instapay' ? 'w-14 px-1' : 'w-8'} ${selected ? 'shadow-sm' : ''}`}>
+                      <span className={`relative flex h-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F2EB] ring-1 ring-line ${method === 'instapay' ? 'w-14 px-1' : 'w-8'} ${selected ? 'shadow-sm' : ''}`}>
                         <Image
                           src={method === 'instapay' ? '/payment/instapay-logo.png' : '/payment/telda-icon.png'}
                           alt=""
@@ -540,7 +540,7 @@ export function CheckoutForm({
 
         <button type="submit" disabled={submitting || enabledMethods.length === 0} className="btn-primary mt-6 w-full py-3 disabled:opacity-60">
           {submitting ? (
-            <><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Placing order…</>
+            <><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-on-accent/35 border-t-on-accent" />Placing order…</>
           ) : (
             <>Continue to manual payment</>
           )}

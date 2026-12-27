@@ -41,22 +41,22 @@ export default async function ConfirmPaymentPage({
   return (
     <div className="container-page py-8 sm:py-12">
       <div className="mb-6 flex items-center gap-2.5 text-xs font-medium text-ink-soft animate-rise">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white">✓</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-accent/40 bg-accent-pale text-[11px] font-semibold text-accent-bright">✓</span>
         <span className="hidden font-semibold text-ink sm:inline">Details</span>
         <span className="h-px w-8 bg-accent/50" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white tabular">2</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-on-accent tabular">2</span>
         <span className="hidden font-semibold text-ink sm:inline">Payment</span>
         <span className="h-px w-8 bg-line" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface text-[11px] font-semibold text-ink-muted tabular">3</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-recessed text-[11px] font-semibold text-ink-muted tabular">3</span>
         <span className="hidden sm:inline">Verification</span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
         <aside className="card animate-rise-delay-1 overflow-hidden p-0">
-          <div className="bg-ink p-6 text-white">
-            <p className="text-xs font-medium text-accent-bright">Manual transfer</p>
-            <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-white">Complete your payment</h1>
-            <p className="mt-2.5 text-sm leading-6 text-white/70">
+          <div className="border-b border-accent/20 bg-obsidian p-6 text-ink">
+            <p className="text-xs font-medium text-accent">Manual transfer</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-ink">Complete your payment</h1>
+            <p className="mt-2.5 text-sm leading-6 text-ink-soft">
               Send the exact EGP amount, then submit the transfer reference for manual verification.
             </p>
           </div>

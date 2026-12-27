@@ -202,7 +202,7 @@ export function OrderRow({
             value={status}
             disabled={saving}
             onChange={(e) => updateStatus(e.target.value as OrderStatus)}
-            className="rounded border border-line bg-white px-2 py-1 text-xs"
+            className="rounded-lg border border-line bg-recessed px-2 py-1 text-xs text-ink"
           >
             {nextOptions.map((s) => (
               <option key={s} value={s}>
@@ -222,16 +222,16 @@ export function OrderRow({
                 <p className="break-all text-ink">{order.customer_email} · {order.customer_whatsapp}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) && (
-                    <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-white">WhatsApp customer</a>
+                    <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-elevated">WhatsApp customer</a>
                   )}
                   {payment?.verification_status === 'verified' && whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your payment for ${order.order_number} has been verified. We are preparing your subscription now.`) && (
-                    <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your payment for ${order.order_number} has been verified. We are preparing your subscription now.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-white">Send verified update</a>
+                    <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your payment for ${order.order_number} has been verified. We are preparing your subscription now.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-elevated">Send verified update</a>
                   )}
                   {['fulfilled','completed'].includes(status) && whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your Payly order ${order.order_number} has been fulfilled. You can view the delivery details in your Payly account/order tracking page.`) && (
-                    <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your Payly order ${order.order_number} has been fulfilled. You can view the delivery details in your Payly account/order tracking page.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-white">Send fulfilled update</a>
+                    <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your Payly order ${order.order_number} has been fulfilled. You can view the delivery details in your Payly account/order tracking page.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-elevated">Send fulfilled update</a>
                   )}
-                  <button type="button" onClick={() => navigator.clipboard.writeText(order.customer_email)} className="rounded border border-line px-2.5 py-1 text-xs text-ink-soft hover:bg-white">Copy email</button>
-                  <button type="button" onClick={() => navigator.clipboard.writeText(order.customer_whatsapp)} className="rounded border border-line px-2.5 py-1 text-xs text-ink-soft hover:bg-white">Copy WhatsApp</button>
+                  <button type="button" onClick={() => navigator.clipboard.writeText(order.customer_email)} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink-soft hover:bg-elevated hover:text-ink">Copy email</button>
+                  <button type="button" onClick={() => navigator.clipboard.writeText(order.customer_whatsapp)} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink-soft hover:bg-elevated hover:text-ink">Copy WhatsApp</button>
                 </div>
               </div>
 
@@ -277,7 +277,7 @@ export function OrderRow({
                         type="button"
                         disabled={saving}
                         onClick={verifyPayment}
-                        className="rounded bg-emerald-dark px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-60"
                       >
                         Verify payment
                       </button>
@@ -286,7 +286,7 @@ export function OrderRow({
                           type="button"
                           disabled={saving}
                           onClick={() => setRejecting(true)}
-                          className="rounded border border-danger px-3 py-1.5 text-xs font-medium text-danger disabled:opacity-60"
+                          className="rounded-lg border border-danger/40 px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger-bg disabled:opacity-60"
                         >
                           Reject payment
                         </button>
@@ -302,7 +302,7 @@ export function OrderRow({
                             type="button"
                             disabled={saving}
                             onClick={rejectPayment}
-                            className="rounded bg-danger px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                            className="rounded-lg bg-danger px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-60"
                           >
                             Confirm reject
                           </button>
@@ -318,24 +318,24 @@ export function OrderRow({
               {error && <p role="alert" className="text-xs text-danger sm:col-span-2">{error}</p>}
 
               {['payment_confirmed', 'processing', 'fulfilled', 'completed'].includes(status) && (
-                <div className="sm:col-span-2 rounded border border-amber-200 bg-amber-50/70 p-4">
+                <div className="sm:col-span-2 rounded-xl border border-gold/30 bg-gold-light p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div><p className="text-sm font-semibold text-ink">Manual refund</p><p className="text-xs text-ink-soft">Only use this after the money was actually sent back. Payly records the method and reference; it never refunds automatically.</p></div>
-                    {!refunding && <button type="button" onClick={() => setRefunding(true)} className="rounded border border-danger px-3 py-1.5 text-xs font-semibold text-danger hover:bg-white">Record refund</button>}
+                    {!refunding && <button type="button" onClick={() => setRefunding(true)} className="rounded-lg border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-bg">Record refund</button>}
                   </div>
                   {refunding && <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     <label className="text-xs text-ink-soft">Method<select value={refundMethod} onChange={(e) => setRefundMethod(e.target.value as 'instapay' | 'telda' | 'other')} className="input mt-1 py-1.5 text-xs"><option value="instapay">InstaPay</option><option value="telda">Telda</option><option value="other">Other</option></select></label>
                     <label className="text-xs text-ink-soft">Refund reference<input value={refundReference} onChange={(e) => setRefundReference(e.target.value)} className="input mt-1 py-1.5 text-xs" maxLength={160} placeholder="Transfer/reference ID" /></label>
                     <label className="text-xs text-ink-soft">Reason<input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} className="input mt-1 py-1.5 text-xs" maxLength={1000} placeholder="Reason" /></label>
-                    <div className="flex gap-2 sm:col-span-3"><button type="button" onClick={confirmRefund} disabled={saving} className="rounded bg-danger px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">Confirm refund was sent</button><button type="button" onClick={() => { setRefunding(false); setRefundReason(''); setRefundReference(''); }} className="rounded border border-line px-3 py-1.5 text-xs text-ink-soft">Cancel</button></div>
+                    <div className="flex gap-2 sm:col-span-3"><button type="button" onClick={confirmRefund} disabled={saving} className="rounded-lg bg-danger px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-60">Confirm refund was sent</button><button type="button" onClick={() => { setRefunding(false); setRefundReason(''); setRefundReference(''); }} className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink-soft hover:bg-elevated">Cancel</button></div>
                   </div>}
                 </div>
               )}
 
-              {order.refunds?.[0] && <div className="sm:col-span-2 rounded border border-line bg-white p-3 text-xs text-ink-soft">Refund recorded: <strong className="text-ink">EGP {order.refunds[0].amount_egp}</strong> via {order.refunds[0].method} · reference {order.refunds[0].reference} · {new Date(order.refunds[0].refunded_at).toLocaleString()}</div>}
+              {order.refunds?.[0] && <div className="sm:col-span-2 rounded-lg border border-line bg-surface p-3 text-xs text-ink-soft tabular">Refund recorded: <strong className="text-ink">EGP {order.refunds[0].amount_egp}</strong> via {order.refunds[0].method} · reference {order.refunds[0].reference} · {new Date(order.refunds[0].refunded_at).toLocaleString()}</div>}
 
               {showFulfillmentPanel && (
-                <div className="sm:col-span-2 rounded border border-line bg-white/60 p-4">
+                <div className="sm:col-span-2 rounded-xl border border-line bg-surface p-4">
                   <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">Fulfillment</p>
                   {existingFulfillment?.fulfilled_at && (
                     <p className="mt-1 text-xs text-emerald-dark">
@@ -409,7 +409,7 @@ export function OrderRow({
                         type="button"
                         disabled={fSaving}
                         onClick={() => saveFulfillment(true)}
-                        className="rounded bg-emerald-dark px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-60"
                       >
                         Save &amp; mark fulfilled
                       </button>

@@ -21,34 +21,34 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   return (
     <div className="container-page py-8 sm:py-10">
       <div className="mb-6 flex items-center gap-2.5 text-xs font-medium text-ink-soft animate-rise">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white tabular">1</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-on-accent tabular">1</span>
         <span className="hidden font-semibold text-ink sm:inline">Details</span>
         <span className="h-px w-8 bg-line-strong" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface text-[11px] font-semibold text-ink-soft tabular">2</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-recessed text-[11px] font-semibold text-ink-soft tabular">2</span>
         <span className="hidden sm:inline">Payment</span>
         <span className="h-px w-8 bg-line" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface text-[11px] font-semibold text-ink-muted tabular">3</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-recessed text-[11px] font-semibold text-ink-muted tabular">3</span>
         <span className="hidden sm:inline">Verification</span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
         <aside className="animate-rise-delay-1 lg:sticky lg:top-24">
           <div className="card overflow-hidden p-0">
-            <div className="bg-ink p-6 text-white">
-              <p className="text-xs font-medium text-accent-bright">Manual EGP checkout</p>
-              <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-white">Complete your order</h1>
-              <p className="mt-2.5 max-w-md text-sm leading-6 text-white/70">
+            <div className="border-b border-accent/20 bg-obsidian p-6 text-ink">
+              <p className="text-xs font-medium text-accent">Manual EGP checkout</p>
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-ink">Complete your order</h1>
+              <p className="mt-2.5 max-w-md text-sm leading-6 text-ink-soft">
                 Transfer locally via InstaPay or Telda. A person reviews every payment before your subscription is delivered.
               </p>
             </div>
 
             <div className="p-6">
               <div className="flex items-center gap-4">
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-recessed/60">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-[#F5F2EB]">
                   {product.image_url ? (
                     <Image src={product.image_url} alt={product.name} fill sizes="56px" className="object-contain p-2" />
                   ) : (
-                    <span className="font-display text-2xl font-semibold text-ink">{product.name.charAt(0)}</span>
+                    <span className="font-display text-2xl font-semibold text-[#0B0C0E]">{product.name.charAt(0)}</span>
                   )}
                 </div>
                 <div className="min-w-0">

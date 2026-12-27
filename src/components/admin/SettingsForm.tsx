@@ -94,7 +94,7 @@ export function SettingsForm() {
           <div className="mt-2 flex items-center gap-4">
             {form!.logo_url && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={form!.logo_url} alt="" className="h-12 w-12 rounded border border-line object-contain bg-white" />
+              <img src={form!.logo_url} alt="" className="h-12 w-12 rounded-lg border border-line bg-[#F5F2EB] object-contain p-1" />
             )}
             <label className="cursor-pointer rounded border border-line px-4 py-2 text-sm text-ink-soft hover:bg-paper-dim focus-within:outline focus-within:outline-2 focus-within:outline-emerald-dark">
               {uploading ? 'Uploading…' : 'Upload logo'}
@@ -177,7 +177,7 @@ export function SettingsForm() {
       <button
         type="submit"
         disabled={saving}
-        className="rounded bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-emerald-dark disabled:opacity-60"
+        className="btn-primary px-5 py-2.5 text-sm disabled:opacity-60"
       >
         {saving ? 'Saving…' : 'Save settings'}
       </button>

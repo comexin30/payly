@@ -13,7 +13,7 @@ export default async function AccountDashboardLayout({ children }: { children: R
       <div className="grid gap-5 lg:grid-cols-[200px_1fr]">
         <aside className="card h-fit p-3">
           <div className="flex items-center gap-3 px-2.5 py-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">
               {(user.email?.[0] ?? 'U').toUpperCase()}
             </div>
             <div className="min-w-0">

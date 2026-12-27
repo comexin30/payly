@@ -19,10 +19,10 @@ const LINKS = [
 export function AdminSidebar({ email }: { email: string }) {
   const pathname = usePathname();
   return (
-    <aside className="vault-panel w-full shrink-0 overflow-hidden rounded-2xl text-white lg:w-[220px]">
-      <div className="border-b border-white/10 p-5">
-        <PaylyWordmark variant="light" className="h-6 w-auto" />
-        <p className="mt-1.5 text-[11px] font-medium text-white/50">Operations</p>
+    <aside className="vault-panel w-full shrink-0 overflow-hidden rounded-2xl text-ink lg:w-[220px]">
+      <div className="border-b border-line p-5">
+        <PaylyWordmark variant="gold" className="h-6 w-auto" />
+        <p className="mt-1.5 text-[11px] font-medium text-ink-muted">Operations</p>
       </div>
       <nav aria-label="Admin" className="space-y-0.5 p-2.5">
         {LINKS.map((link) => {
@@ -34,8 +34,8 @@ export function AdminSidebar({ email }: { email: string }) {
               aria-current={active ? 'page' : undefined}
               className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2 text-xs font-medium transition ${
                 active
-                  ? 'border-accent-bright bg-white/10 font-semibold text-white'
-                  : 'border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white'
+                  ? 'border-accent bg-accent-pale font-semibold text-accent-bright'
+                  : 'border-transparent text-ink-soft hover:bg-recessed/70 hover:text-ink'
               }`}
             >
               <span aria-hidden="true" className="w-4 text-center">{link.icon}</span>
@@ -44,8 +44,8 @@ export function AdminSidebar({ email }: { email: string }) {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 p-4">
-        <p className="truncate text-[11px] text-white/50">{email}</p>
+      <div className="border-t border-line p-4">
+        <p className="truncate text-[11px] text-ink-muted">{email}</p>
         <div className="mt-1.5"><LogoutButton /></div>
       </div>
     </aside>

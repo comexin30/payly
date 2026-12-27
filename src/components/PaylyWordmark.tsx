@@ -1,12 +1,19 @@
 export function PaylyWordmark({
-  variant = 'dark',
+  variant = 'gold',
   className = 'h-7 w-auto',
   label = 'Payly',
 }: {
-  variant?: 'dark' | 'light';
+  variant?: 'gold' | 'light' | 'dark';
   className?: string;
   label?: string;
 }) {
+  const colorClass =
+    variant === 'light'
+      ? 'text-[#F3EFE6]'
+      : variant === 'dark'
+      ? 'text-[#0B0C0E]'
+      : 'text-accent';
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -14,7 +21,7 @@ export function PaylyWordmark({
       fill="none"
       role="img"
       aria-label={label}
-      className={`${variant === 'light' ? 'text-[#F6F7F8]' : 'text-ink'} ${className}`}
+      className={`${colorClass} ${className}`}
     >
       <path
         fill="currentColor"

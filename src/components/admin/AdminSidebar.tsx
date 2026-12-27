@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
+import { PaylyWordmark } from '@/components/PaylyWordmark';
 
 const LINKS = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: '▦' },
@@ -18,15 +19,35 @@ const LINKS = [
 export function AdminSidebar({ email }: { email: string }) {
   const pathname = usePathname();
   return (
-    <aside className="w-full shrink-0 overflow-hidden rounded-2xl bg-[#18143d] text-white lg:w-[210px]">
-      <div className="p-5"><p className="text-lg font-extrabold">Payly</p><p className="mt-0.5 text-[10px] text-white/45">Admin Dashboard</p></div>
-      <nav aria-label="Admin" className="space-y-1 px-3 pb-4">
+    <aside className="vault-panel w-full shrink-0 overflow-hidden rounded-2xl text-white lg:w-[220px]">
+      <div className="border-b border-white/10 p-5">
+        <PaylyWordmark variant="light" className="h-6 w-auto" />
+        <p className="mt-1.5 text-[11px] font-medium text-white/50">Operations</p>
+      </div>
+      <nav aria-label="Admin" className="space-y-0.5 p-2.5">
         {LINKS.map((link) => {
           const active = link.href === '/admin/dashboard' ? pathname === link.href : pathname.startsWith(link.href);
-          return <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition ${active ? 'bg-white/15 text-white' : 'text-white/65 hover:bg-white/10 hover:text-white'}`}><span aria-hidden="true" className="w-4 text-center">{link.icon}</span>{link.label}</Link>;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2 text-xs font-medium transition ${
+                active
+                  ? 'border-accent-bright bg-white/10 font-semibold text-white'
+                  : 'border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white'
+              }`}
+            >
+              <span aria-hidden="true" className="w-4 text-center">{link.icon}</span>
+              {link.label}
+            </Link>
+          );
         })}
       </nav>
-      <div className="border-t border-white/10 p-4"><p className="truncate text-[10px] text-white/45">{email}</p><div className="mt-2"><LogoutButton /></div></div>
+      <div className="border-t border-white/10 p-4">
+        <p className="truncate text-[11px] text-white/50">{email}</p>
+        <div className="mt-1.5"><LogoutButton /></div>
+      </div>
     </aside>
   );
 }

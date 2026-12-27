@@ -43,36 +43,65 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
 
   return (
     <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_360px]">
-      <section className="premium-panel animate-rise overflow-hidden p-6 sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row">
-          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-[28px] bg-[radial-gradient(circle_at_top_left,rgba(124,77,255,.18),transparent_32%),linear-gradient(145deg,#f8f4ff_0%,#fdfdff_55%,#eef8ff_100%)] shadow-sm ring-1 ring-purple/10">
-            {product.image_url ? <Image src={product.image_url} alt={product.name} fill sizes="112px" className="object-contain p-3" /> : <span className="flex h-full items-center justify-center text-4xl font-bold text-purple">{product.name.charAt(0)}</span>}
+      <section className="card animate-rise p-6 sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-recessed/60">
+            {product.image_url ? (
+              <Image src={product.image_url} alt={product.name} fill sizes="96px" className="object-contain p-3" />
+            ) : (
+              <span className="flex h-full items-center justify-center font-display text-4xl font-semibold text-ink">
+                {product.name.charAt(0)}
+              </span>
+            )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-purple-pale px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-purple">{product.category}</span>
-              {reviewCount > 0 ? <span className="text-xs text-ink-soft">★ {reviewAverage.toFixed(1)} ({reviewCount} verified {reviewCount === 1 ? 'review' : 'reviews'})</span> : <span className="text-xs text-ink-soft">No reviews yet</span>}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="rounded-md bg-accent-pale px-2.5 py-1 text-xs font-semibold text-accent-ink">
+                {product.category}
+              </span>
+              {reviewCount > 0 ? (
+                <span className="text-xs text-ink-soft tabular">
+                  <span className="text-gold">★</span> {reviewAverage.toFixed(1)} ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
+                </span>
+              ) : (
+                <span className="text-xs text-ink-muted">No reviews yet</span>
+              )}
             </div>
-            <h1 className="mt-3 font-display text-[2.5rem] font-semibold leading-none tracking-[-0.035em] text-ink sm:text-[3rem]">{product.name}</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ink-soft">{product.short_description}</p>
+            <h1 className="mt-3 font-display text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[2.75rem]">
+              {product.name}
+            </h1>
+            <p className="mt-2.5 max-w-xl text-sm leading-6 text-ink-soft">{product.short_description}</p>
           </div>
         </div>
 
         {variants.length > 0 && (
-          <div className="mt-7 rounded-[28px] border border-purple/[0.15] bg-[linear-gradient(135deg,rgba(246,242,255,.92),rgba(255,255,255,.98),rgba(238,248,255,.94))] p-4 sm:p-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="mt-7 rounded-xl border border-line-strong bg-recessed/50 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-purple/70">Choose your subscription</p>
-                <h2 className="mt-1 font-display text-[1.9rem] font-semibold leading-none tracking-[-0.03em] text-ink">Select a plan</h2>
+                <h2 className="text-sm font-semibold text-ink">Select a plan</h2>
+                <p className="mt-0.5 text-xs text-ink-soft">Price and delivery details update for the chosen option.</p>
               </div>
-              <span className="rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-purple shadow-sm">{variants.length} {variants.length === 1 ? 'option' : 'options'}</span>
+              <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft tabular">
+                {variants.length} {variants.length === 1 ? 'option' : 'options'}
+              </span>
             </div>
-            <label className="mt-4 block text-xs font-bold text-ink-soft" htmlFor="subscription-option">Subscription option</label>
-            <div className="relative mt-1">
-              <select id="subscription-option" value={selected?.id ?? ''} onChange={(event) => setSelectedId(event.target.value)} className="input appearance-none pr-12 text-sm font-semibold text-ink">
-                {variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.name} — {formatEGP(variant.price_egp)}</option>)}
+            <label className="sr-only" htmlFor="subscription-option">Subscription option</label>
+            <div className="relative mt-3">
+              <select
+                id="subscription-option"
+                value={selected?.id ?? ''}
+                onChange={(event) => setSelectedId(event.target.value)}
+                className="input appearance-none pr-10 text-sm font-semibold text-ink tabular"
+              >
+                {variants.map((variant) => (
+                  <option key={variant.id} value={variant.id}>
+                    {variant.name} — {formatEGP(variant.price_egp)}
+                  </option>
+                ))}
               </select>
-              <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-purple">⌄</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </div>
           </div>
         )}
@@ -80,52 +109,97 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
         <div key={selected?.id ?? 'single'} className="animate-plan-change">
           {variants.length > 0 && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="rounded-xl bg-purple px-3 py-2 text-sm font-extrabold text-white shadow-sm">{details.planName}</span>
-              <span className="text-sm font-extrabold text-purple">{formatEGP(details.price)}</span>
+              <span className="rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-white">{details.planName}</span>
+              <span className="text-sm font-bold text-accent tabular">{formatEGP(details.price)}</span>
               <span className="text-xs text-ink-soft">{details.duration}</span>
             </div>
           )}
-          {details.shortDescription && variants.length > 0 && <p className="mt-4 text-sm font-semibold leading-6 text-ink">{details.shortDescription}</p>}
-          {details.description && <p className="mt-5 max-w-2xl whitespace-pre-line text-sm leading-7 text-ink-soft">{details.description}</p>}
+          {details.shortDescription && variants.length > 0 && (
+            <p className="mt-4 text-sm font-semibold leading-6 text-ink">{details.shortDescription}</p>
+          )}
+          {details.description && (
+            <p className="mt-4 max-w-2xl whitespace-pre-line text-sm leading-7 text-ink-soft">{details.description}</p>
+          )}
+
           <div className="mt-7 border-t border-line pt-6">
-            <p className="font-display text-[1.75rem] font-semibold leading-none tracking-[-0.03em] text-ink">What you receive</p>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">{included.map((item, index) => <li key={`${item}-${index}`} className="flex gap-2 text-sm text-ink-soft"><span className="font-bold text-purple">✓</span>{item}</li>)}</ul>
+            <p className="font-display text-xl font-semibold tracking-[-0.02em] text-ink">What you receive</p>
+            <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              {included.map((item, index) => (
+                <li key={`${item}-${index}`} className="flex gap-2.5 text-sm leading-6 text-ink-soft">
+                  <svg viewBox="0 0 16 16" className="mt-1 h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                    <path d="M3.2 8.4 6.4 11.6 12.8 4.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <dl className="mt-7 grid gap-3 border-t border-line pt-5 text-sm sm:grid-cols-3">
-            <div className="rounded-2xl bg-paper-dim/[0.55] p-4"><dt className="text-xs uppercase tracking-[0.14em] text-ink-soft">Duration</dt><dd className="mt-1 font-semibold text-ink">{details.duration}</dd></div>
-            <div className="rounded-2xl bg-paper-dim/[0.55] p-4"><dt className="text-xs uppercase tracking-[0.14em] text-ink-soft">Fulfillment</dt><dd className="mt-1 font-semibold text-ink">{details.fulfillmentTime}</dd></div>
-            <div className="rounded-2xl bg-paper-dim/[0.55] p-4"><dt className="text-xs uppercase tracking-[0.14em] text-ink-soft">Payment</dt><dd className="mt-1 font-semibold text-ink">InstaPay or Telda · EGP</dd></div>
+
+          <dl className="mt-7 grid gap-3 border-t border-line pt-6 text-sm sm:grid-cols-3">
+            <div className="rounded-lg border border-line bg-recessed/50 p-3.5">
+              <dt className="text-xs font-medium text-ink-muted">Duration</dt>
+              <dd className="mt-1 font-semibold text-ink">{details.duration}</dd>
+            </div>
+            <div className="rounded-lg border border-line bg-recessed/50 p-3.5">
+              <dt className="text-xs font-medium text-ink-muted">Fulfillment</dt>
+              <dd className="mt-1 font-semibold text-ink">{details.fulfillmentTime}</dd>
+            </div>
+            <div className="rounded-lg border border-line bg-recessed/50 p-3.5">
+              <dt className="text-xs font-medium text-ink-muted">Payment</dt>
+              <dd className="mt-1 font-semibold text-ink">InstaPay or Telda (EGP)</dd>
+            </div>
           </dl>
-          {details.conditions && <div className="mt-6 rounded-2xl border border-line bg-paper-dim/[0.55] p-4"><p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">Conditions</p><p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink-soft">{details.conditions}</p></div>}
+
+          {details.conditions && (
+            <div className="mt-6 rounded-xl border border-line bg-recessed/40 p-4">
+              <p className="text-xs font-semibold text-ink">Conditions</p>
+              <p className="mt-1.5 whitespace-pre-line text-sm leading-6 text-ink-soft">{details.conditions}</p>
+            </div>
+          )}
         </div>
       </section>
 
-      <aside className="premium-panel animate-rise-delay-1 h-fit overflow-hidden p-0 lg:sticky lg:top-28">
-        <div className="bg-[linear-gradient(135deg,#411ca8_0%,#5b2be0_45%,#6d49e8_100%)] p-6 text-white">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/[0.65]">Selected subscription</p>
-          <p className="mt-2 font-display text-[2rem] font-semibold leading-none tracking-[-0.03em] text-white">{details.planName}</p>
-          <p className="mt-2 text-sm text-white/70">{details.duration}</p>
-          <p className="mt-5 text-4xl font-extrabold tracking-tight">{formatEGP(details.price)}</p>
+      <aside className="vault-panel animate-rise-delay-1 h-fit overflow-hidden rounded-2xl text-white lg:sticky lg:top-24">
+        <div className="border-b border-white/10 p-6">
+          <p className="text-xs font-medium text-accent-bright">Order summary</p>
+          <p className="mt-2 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-white">
+            {details.planName}
+          </p>
+          <p className="mt-1 text-sm text-white/60">{details.duration}</p>
+          <p className="mt-5 text-4xl font-bold tracking-tight text-white tabular">{formatEGP(details.price)}</p>
         </div>
         <div className="p-6">
-          <Link href={checkoutHref} className="btn-primary w-full">Get this subscription</Link>
-          <ul className="mt-5 space-y-3 border-t border-line pt-5 text-xs text-ink-soft">
-            <li className="flex gap-2"><span className="font-bold text-purple">✓</span>Exact selected-plan price in EGP</li>
-            <li className="flex gap-2"><span className="font-bold text-purple">✓</span>Manual InstaPay/Telda verification</li>
-            <li className="flex gap-2"><span className="font-bold text-purple">✓</span>Order tracking and support</li>
+          <Link href={checkoutHref} className="btn-primary w-full py-3">
+            Continue to checkout
+          </Link>
+          <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-xs text-white/75">
+            <li className="flex gap-2.5">
+              <span className="font-semibold text-accent-bright" aria-hidden="true">✓</span>
+              <span>Exact selected-plan price in EGP</span>
+            </li>
+            <li className="flex gap-2.5">
+              <span className="font-semibold text-accent-bright" aria-hidden="true">✓</span>
+              <span>Manual InstaPay or Telda verification</span>
+            </li>
+            <li className="flex gap-2.5">
+              <span className="font-semibold text-accent-bright" aria-hidden="true">✓</span>
+              <span>Live order tracking and support</span>
+            </li>
           </ul>
-          <p className="mt-5 text-[10px] leading-4 text-ink-soft">Payly does not automatically charge a card or convert EGP to another currency.</p>
+          <p className="mt-5 text-[11px] leading-4 text-white/45">
+            Payly does not automatically charge a card or convert EGP to another currency.
+          </p>
         </div>
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-purple/15 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(33,22,87,0.10)] backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(16,25,35,0.08)] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-[11px] font-semibold text-ink-soft">{details.planName}</p>
-            <p className="text-lg font-extrabold leading-tight text-ink">{formatEGP(details.price)}</p>
+            <p className="truncate text-[11px] font-medium text-ink-soft">{details.planName}</p>
+            <p className="text-lg font-bold leading-tight text-ink tabular">{formatEGP(details.price)}</p>
           </div>
-          <Link href={checkoutHref} className="btn-primary shrink-0 px-5 py-3 text-xs">
-            Get subscription <span className="ml-1" aria-hidden="true">→</span>
+          <Link href={checkoutHref} className="btn-primary shrink-0 px-5 py-2.5 text-xs">
+            Continue
           </Link>
         </div>
       </div>

@@ -19,47 +19,70 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const fulfillmentTime = selectedVariant?.fulfillment_time ?? product.fulfillment_time;
 
   return (
-    <div className="container-page py-7 sm:py-10">
-      <div className="mb-6 flex items-center gap-2 text-[11px] font-semibold text-ink-soft animate-rise">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple text-white shadow-sm">1</span>
-        <span className="hidden text-purple sm:inline">Details</span><span className="h-px w-8 bg-line" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white">2</span>
-        <span className="hidden sm:inline">Payment</span><span className="h-px w-8 bg-line" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white">3</span>
+    <div className="container-page py-8 sm:py-10">
+      <div className="mb-6 flex items-center gap-2.5 text-xs font-medium text-ink-soft animate-rise">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white tabular">1</span>
+        <span className="hidden font-semibold text-ink sm:inline">Details</span>
+        <span className="h-px w-8 bg-line-strong" />
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface text-[11px] font-semibold text-ink-soft tabular">2</span>
+        <span className="hidden sm:inline">Payment</span>
+        <span className="h-px w-8 bg-line" />
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface text-[11px] font-semibold text-ink-muted tabular">3</span>
         <span className="hidden sm:inline">Verification</span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[.82fr_1.18fr] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
         <aside className="animate-rise-delay-1 lg:sticky lg:top-24">
-          <div className="premium-panel overflow-hidden p-0">
-            <div className="relative min-h-44 overflow-hidden bg-gradient-to-br from-[#3d1ca8] via-[#5b2be0] to-[#7c4dff] p-6 text-white">
-              <div className="ambient-orb -right-16 -top-16 h-44 w-44 bg-[#b8e8ff]/25" />
-              <div className="ambient-orb -bottom-20 -left-12 h-44 w-44 bg-[#ffb6e1]/20 animation-delay-2" />
-              <p className="relative text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Secure manual checkout</p>
-              <h1 className="relative mt-3 text-3xl font-extrabold tracking-tight">Complete your order</h1>
-              <p className="relative mt-3 max-w-md text-sm leading-6 text-white/80">Pay in EGP using InstaPay or Telda. Your transfer is reviewed by a person before the subscription is fulfilled.</p>
+          <div className="card overflow-hidden p-0">
+            <div className="bg-ink p-6 text-white">
+              <p className="text-xs font-medium text-accent-bright">Manual EGP checkout</p>
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-white">Complete your order</h1>
+              <p className="mt-2.5 max-w-md text-sm leading-6 text-white/70">
+                Transfer locally via InstaPay or Telda. A person reviews every payment before your subscription is delivered.
+              </p>
             </div>
 
             <div className="p-6">
               <div className="flex items-center gap-4">
-                <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-purple-pale to-[#eef7ff] ring-1 ring-purple/10">
-                  {product.image_url ? <Image src={product.image_url} alt={product.name} fill sizes="64px" className="object-contain p-2.5" /> : <span className="text-2xl font-extrabold text-purple">{product.name.charAt(0)}</span>}
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-recessed/60">
+                  {product.image_url ? (
+                    <Image src={product.image_url} alt={product.name} fill sizes="56px" className="object-contain p-2" />
+                  ) : (
+                    <span className="font-display text-2xl font-semibold text-ink">{product.name.charAt(0)}</span>
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-extrabold text-ink">{product.name}</p>
-                  {selectedVariant && <p className="mt-1 text-xs font-bold text-purple">{selectedVariant.name}</p>}
-                  <p className="mt-1 text-xs text-ink-soft">{duration} · {fulfillmentTime}</p>
-                  <p className="mt-1 text-lg font-extrabold text-purple">{formatEGP(price)}</p>
+                  <p className="truncate text-base font-semibold text-ink">{product.name}</p>
+                  {selectedVariant && <p className="mt-0.5 text-xs font-semibold text-accent">{selectedVariant.name}</p>}
+                  <p className="mt-0.5 text-xs text-ink-soft">{duration}, {fulfillmentTime}</p>
+                  <p className="mt-1 text-lg font-bold text-ink tabular">{formatEGP(price)}</p>
                 </div>
               </div>
 
-              {variants.length > 1 && <p className="mt-4 rounded-xl border border-purple/10 bg-purple-pale/45 px-3 py-2 text-[11px] leading-5 text-ink-soft">You selected <strong className="text-ink">{selectedVariant?.name}</strong>. To choose another plan, return to the product page.</p>}
+              {variants.length > 1 && (
+                <p className="mt-4 rounded-lg border border-line bg-recessed/50 px-3.5 py-2.5 text-xs leading-5 text-ink-soft">
+                  Selected plan: <strong className="font-semibold text-ink">{selectedVariant?.name}</strong>. Return to the product page to switch plans.
+                </p>
+              )}
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                {[['EGP only', 'No currency conversion'], ['Manual check', 'Human payment review'], ['Trackable', 'Order status updates']].map(([title, detail], index) => (
-                  <div key={title} className="rounded-xl border border-purple/10 bg-gradient-to-br from-white to-purple-pale/35 p-3 transition hover:-translate-y-0.5 hover:border-purple/20 hover:shadow-sm">
-                    <span className="mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-purple-pale text-xs font-extrabold text-purple">{index + 1}</span>
-                    <p className="text-xs font-bold text-ink">{title}</p><p className="mt-1 text-[10px] leading-4 text-ink-soft">{detail}</p>
+              <div className="mt-6 grid divide-y divide-line border-t border-line pt-4 text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-1 lg:divide-x-0 lg:divide-y xl:grid-cols-3 xl:divide-x xl:divide-y-0">
+                {[
+                  ['EGP only', 'No currency conversion'],
+                  ['Manual check', 'Human payment review'],
+                  ['Trackable', 'Live order updates'],
+                ].map(([title, detail], index) => (
+                  <div
+                    key={title}
+                    className={
+                      index === 0
+                        ? 'py-2.5 sm:pr-3 lg:px-0 lg:py-2.5 xl:pr-3'
+                        : index === 1
+                        ? 'py-2.5 sm:px-3 lg:px-0 lg:py-2.5 xl:px-3'
+                        : 'py-2.5 sm:pl-3 lg:px-0 lg:py-2.5 xl:pl-3'
+                    }
+                  >
+                    <p className="font-semibold text-ink">{title}</p>
+                    <p className="mt-0.5 leading-4 text-ink-soft">{detail}</p>
                   </div>
                 ))}
               </div>

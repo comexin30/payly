@@ -10,14 +10,19 @@ export default async function AccountDashboardLayout({ children }: { children: R
 
   return (
     <div className="container-page py-6 sm:py-8">
-      <div className="grid gap-5 lg:grid-cols-[190px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[200px_1fr]">
         <aside className="card h-fit p-3">
-          <div className="flex items-center gap-3 px-3 py-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-purple text-xs font-bold text-white">{(user.email?.[0] ?? 'U').toUpperCase()}</div>
-            <div className="min-w-0"><p className="text-xs font-bold">My Account</p><p className="truncate text-[10px] text-ink-soft">{user.email}</p></div>
+          <div className="flex items-center gap-3 px-2.5 py-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">
+              {(user.email?.[0] ?? 'U').toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-ink">My account</p>
+              <p className="truncate text-[11px] text-ink-soft">{user.email}</p>
+            </div>
           </div>
           <AccountSidebarLinks />
-          <div className="mt-3 border-t border-line px-3 pt-3"><AccountLogoutButton /></div>
+          <div className="mt-3 border-t border-line px-2.5 pt-3"><AccountLogoutButton /></div>
         </aside>
         <main className="min-w-0">{children}</main>
       </div>

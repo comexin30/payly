@@ -27,12 +27,12 @@ export default async function AccountOrderDetailPage({ params }: { params: Promi
   if (!order) {
     return (
       <div className="text-center">
-        <h1 className="font-display text-2xl italic text-ink">Order not found</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">Order not found</h1>
         <p className="mt-3 text-sm text-ink-soft">
           This order doesn&apos;t exist, or isn&apos;t associated with your account.
         </p>
-        <Link href="/account/dashboard" className="mt-6 inline-block text-sm text-emerald-dark hover:underline">
-          ← Back to my orders
+        <Link href="/account/dashboard" className="mt-6 inline-block text-sm font-semibold text-accent hover:underline">
+          Back to my orders
         </Link>
       </div>
     );

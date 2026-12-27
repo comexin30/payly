@@ -15,9 +15,6 @@ export interface PublicOrderView {
   created_at: string;
   product: { name: string; slug: string; image_url: string | null } | null;
   order_status_history: { status: OrderStatus; created_at: string; note: string | null }[];
-  // Optional — only present where the caller explicitly selected
-  // customer-safe fulfillment columns (never admin_notes; see the
-  // fulfillments RLS comment in supabase/migrations/0005_fulfillment.sql).
   fulfillments?: PublicFulfillment[];
 }
 
@@ -35,37 +32,43 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-wide text-ink-soft">Order</p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">{order.order_number}</h1>
+          <p className="text-xs font-medium text-ink-muted">Order</p>
+          <h1 className="mt-0.5 font-display text-3xl font-semibold tracking-[-0.025em] text-ink tabular">{order.order_number}</h1>
         </div>
         <StatusBadge status={order.status} />
       </div>
 
       {order.status === 'pending_payment' && trackingToken && (
-        <div className="mt-7 rounded-2xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 via-white to-[#eef7ff] p-5 shadow-card">
-          <p className="font-extrabold text-ink">Payment is still needed</p>
-          <p className="mt-1 text-sm leading-6 text-ink-soft">Continue to the secure payment page to see the saved InstaPay/Telda instructions and submit or resubmit your transfer reference.</p>
-          <Link href={`/checkout/confirm/${order.order_number}?token=${encodeURIComponent(trackingToken)}`} className="btn-primary mt-4">Continue payment</Link>
+        <div className="mt-7 rounded-xl border border-accent/25 bg-accent-pale/45 p-5">
+          <p className="font-semibold text-ink">Payment is still needed</p>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">
+            Continue to the payment page to view the saved InstaPay or Telda instructions and submit your transfer reference.
+          </p>
+          <Link href={`/checkout/confirm/${order.order_number}?token=${encodeURIComponent(trackingToken)}`} className="btn-primary mt-4">
+            Continue payment
+          </Link>
         </div>
       )}
       {order.status === 'payment_verification' && (
-        <div className="mt-7 rounded-xl border border-gold/20 bg-gold-light/55 p-4 text-sm text-[#725314]">Your payment submission is waiting for manual verification. You do not need to submit it again.</div>
+        <div className="mt-7 rounded-xl border border-gold/25 bg-gold-light p-4 text-sm text-gold">
+          Your payment submission is waiting for manual verification. You do not need to submit it again.
+        </div>
       )}
 
       <dl className="mt-8 divide-y divide-line border-y border-line text-sm">
         <Row label="Subscription" value={order.product?.name ?? '—'} />
         {order.product_variant_name && <Row label="Plan" value={order.product_variant_name} />}
-        <Row label="Quantity" value={String(order.quantity)} />
-        <Row label="Total" value={formatEGP(order.total_egp)} />
+        <Row label="Quantity" value={String(order.quantity)} tabular />
+        <Row label="Total" value={formatEGP(order.total_egp)} tabular />
         <Row label="Payment method" value={order.payment_method ?? '—'} />
-        <Row label="Placed" value={formatDate(order.created_at)} />
+        <Row label="Placed" value={formatDate(order.created_at)} tabular />
       </dl>
 
       {showFulfillment && (
-        <div className="mt-10 card p-5">
-          <p className="font-medium text-ink">Your access details</p>
+        <div className="card mt-8 p-5">
+          <p className="font-semibold text-ink">Your access details</p>
           {fulfillment?.method && (
-            <p className="mt-1 text-xs uppercase tracking-wide text-ink-soft">
+            <p className="mt-1 text-xs font-medium text-ink-muted">
               {FULFILLMENT_METHOD_LABEL[fulfillment.method as FulfillmentMethod]}
             </p>
           )}
@@ -83,13 +86,13 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
 
       {history.length > 0 && (
         <div className="mt-10">
-          <p className="font-medium text-ink">Order history</p>
-          <ul className="mt-4 space-y-4 border-l border-line pl-5">
+          <p className="font-semibold text-ink">Order history</p>
+          <ul className="mt-4 space-y-5 border-l border-line pl-5">
             {history.map((entry, i) => (
               <li key={i} className="relative text-sm">
-                <span className="absolute -left-[23px] top-1 h-2 w-2 rounded-full bg-emerald" />
+                <span className="absolute -left-[24.5px] top-1.5 h-2 w-2 rounded-full bg-accent" />
                 <StatusBadge status={entry.status} />
-                <p className="mt-1 text-xs text-ink-soft">{formatDate(entry.created_at)}</p>
+                <p className="mt-1.5 text-xs text-ink-muted tabular">{formatDate(entry.created_at)}</p>
                 {entry.note && <p className="mt-1 text-xs text-ink-soft">{entry.note}</p>}
               </li>
             ))}
@@ -99,7 +102,7 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
 
       <p className="mt-10 text-sm text-ink-soft">
         Questions about this order?{' '}
-        <Link href="/support" className="text-emerald-dark hover:underline">
+        <Link href="/support" className="font-semibold text-accent hover:underline">
           Contact support
         </Link>
         .
@@ -108,11 +111,11 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, tabular = false }: { label: string; value: string; tabular?: boolean }) {
   return (
-    <div className="flex justify-between py-3">
+    <div className="flex justify-between gap-4 py-3.5">
       <dt className="text-ink-soft">{label}</dt>
-      <dd className="capitalize text-ink">{value}</dd>
+      <dd className={`font-medium capitalize text-ink ${tabular ? 'tabular' : ''}`}>{value}</dd>
     </div>
   );
 }

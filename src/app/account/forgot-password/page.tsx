@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { PaylyWordmark } from '@/components/PaylyWordmark';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -28,20 +29,23 @@ export default function ForgotPasswordPage() {
   return (
     <div className="container-page flex min-h-[65vh] items-center justify-center py-10">
       <div className="card w-full max-w-md p-7 sm:p-9">
-        <h1 className="page-title">Reset your password</h1>
+        <div className="mb-5">
+          <PaylyWordmark variant="dark" className="h-6 w-auto" />
+        </div>
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Reset your password</h1>
         {sent ? (
-          <div className="mt-5">
+          <div className="mt-4">
             <p className="text-sm leading-6 text-ink-soft">If an account exists for <strong className="text-ink">{email}</strong>, a password-reset link has been sent. Check your inbox and spam folder.</p>
             <Link href="/account/login" className="btn-secondary mt-6 w-full">Back to sign in</Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-5">
-            <label className="block text-sm text-ink-soft">Email
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input mt-1" />
+            <label className="block text-sm font-medium text-ink">Email
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input mt-1.5 font-normal" />
             </label>
             {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
             <button disabled={submitting} className="btn-primary mt-5 w-full">{submitting ? 'Sending…' : 'Send reset link'}</button>
-            <Link href="/account/login" className="mt-4 block text-center text-xs text-purple hover:underline">Back to sign in</Link>
+            <Link href="/account/login" className="mt-4 block text-center text-xs font-medium text-accent hover:underline">Back to sign in</Link>
           </form>
         )}
       </div>

@@ -40,36 +40,42 @@ export default async function ConfirmPaymentPage({
 
   return (
     <div className="container-page py-8 sm:py-12">
-      <div className="mb-6 flex items-center gap-2 text-[11px] font-semibold text-ink-soft animate-rise">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald text-white shadow-sm">✓</span>
-        <span className="hidden text-emerald-dark sm:inline">Details</span>
-        <span className="h-px w-8 bg-emerald/30" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple text-white shadow-sm">2</span>
-        <span className="hidden text-purple sm:inline">Payment</span>
+      <div className="mb-6 flex items-center gap-2.5 text-xs font-medium text-ink-soft animate-rise">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white">✓</span>
+        <span className="hidden font-semibold text-ink sm:inline">Details</span>
+        <span className="h-px w-8 bg-accent/50" />
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white tabular">2</span>
+        <span className="hidden font-semibold text-ink sm:inline">Payment</span>
         <span className="h-px w-8 bg-line" />
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white">3</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface text-[11px] font-semibold text-ink-muted tabular">3</span>
         <span className="hidden sm:inline">Verification</span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[.82fr_1.18fr] lg:items-start">
-        <aside className="premium-panel animate-rise-delay-1 overflow-hidden p-0">
-          <div className="bg-gradient-to-br from-[#321576] via-[#5124c8] to-[#7650e8] p-6 text-white">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/65">Manual payment</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Complete your payment</h1>
-            <p className="mt-3 text-sm leading-6 text-white/75">Send the exact EGP amount, then submit the transfer reference for manual verification.</p>
+      <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
+        <aside className="card animate-rise-delay-1 overflow-hidden p-0">
+          <div className="bg-ink p-6 text-white">
+            <p className="text-xs font-medium text-accent-bright">Manual transfer</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-white">Complete your payment</h1>
+            <p className="mt-2.5 text-sm leading-6 text-white/70">
+              Send the exact EGP amount, then submit the transfer reference for manual verification.
+            </p>
           </div>
           <div className="p-6 text-sm text-ink-soft">
-            <p>Order <strong className="text-ink">{orderNumber}</strong></p>
-            <p className="mt-4 text-xs font-bold uppercase tracking-wide text-ink-soft">Send exactly</p>
-            <p className="mt-1 text-2xl font-extrabold text-ink">{formatEGP(Number(order.total_egp))}</p>
-            <p className="mt-4 text-xs font-bold uppercase tracking-wide text-ink-soft">Via {method === 'instapay' ? 'InstaPay' : 'Telda'} to</p>
-            <div className="mt-2 rounded-xl border border-purple/15 bg-purple-pale/45 p-3 font-bold text-ink">{recipient || 'Not configured'}</div>
+            <p>Order <strong className="font-semibold text-ink tabular">{orderNumber}</strong></p>
+            <p className="mt-4 text-xs font-medium text-ink-muted">Send exact amount</p>
+            <p className="mt-1 text-3xl font-bold tracking-tight text-ink tabular">{formatEGP(Number(order.total_egp))}</p>
+            <p className="mt-4 text-xs font-medium text-ink-muted">Via {method === 'instapay' ? 'InstaPay' : 'Telda'} to</p>
+            <div className="mt-1.5 rounded-lg border border-accent/25 bg-accent-pale/60 p-3 font-semibold text-accent-ink break-all">
+              {recipient || 'Not configured'}
+            </div>
             {method === 'instapay' && paymentLink && paymentAvailable && (
-              <a href={paymentLink} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-3 w-full py-2">Open InstaPay ↗</a>
+              <a href={paymentLink} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-3 w-full py-2 text-xs">
+                Open InstaPay
+              </a>
             )}
-            <div className="mt-5 space-y-3">
-              <p className="flex gap-3"><span className="font-bold text-purple">✓</span><span>Payly does not automatically charge or verify a payment.</span></p>
-              <p className="flex gap-3"><span className="font-bold text-purple">✓</span><span>Every InstaPay/Telda submission is reviewed by an admin.</span></p>
+            <div className="mt-5 space-y-2.5 border-t border-line pt-5 text-xs">
+              <p className="flex gap-2.5"><span className="font-semibold text-accent">✓</span><span>Payly never charges cards or confirms payments automatically.</span></p>
+              <p className="flex gap-2.5"><span className="font-semibold text-accent">✓</span><span>Every InstaPay or Telda transfer is reviewed by a person.</span></p>
             </div>
           </div>
         </aside>
@@ -77,8 +83,8 @@ export default async function ConfirmPaymentPage({
         {isPayable ? (
           <PaymentConfirmForm orderNumber={orderNumber} trackingToken={order.guest_token} amountEgp={Number(order.total_egp)} paymentAvailable={paymentAvailable} />
         ) : (
-          <div className="premium-panel p-6 text-center">
-            <h2 className="text-xl font-extrabold">This order is already {String(order.status).replace(/_/g, ' ')}.</h2>
+          <div className="card p-7 text-center">
+            <h2 className="font-display text-2xl font-semibold text-ink">This order is already {String(order.status).replace(/_/g, ' ')}.</h2>
             <p className="mt-2 text-sm text-ink-soft">A new payment submission is only available while the order is waiting for payment.</p>
             <Link href={`/orders/track/${order.guest_token}`} className="btn-primary mt-5">View order status</Link>
           </div>

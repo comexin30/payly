@@ -31,7 +31,7 @@ export function OrderLookupForm() {
   }
 
   return (
-    <form onSubmit={submit} className="premium-panel mx-auto mt-8 max-w-md animate-rise p-6 text-left">
+    <form onSubmit={submit} className="card mx-auto mt-8 max-w-md animate-rise p-6 text-left sm:p-7">
       <label className="block text-sm text-ink-soft">
         Order number
         <input required value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="PAY-20260913-0001" className="input mt-1" />

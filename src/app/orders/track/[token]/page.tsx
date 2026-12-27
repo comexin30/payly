@@ -40,7 +40,7 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ tok
   if (rateLimited) {
     return (
       <div className="container-page py-14 text-center">
-        <h1 className="font-display text-2xl italic text-ink">Too many requests</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">Too many requests</h1>
         <p className="mt-3 text-sm text-ink-soft">Please wait a moment and try this link again.</p>
       </div>
     );
@@ -49,10 +49,10 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ tok
   if (!order) {
     return (
       <div className="container-page py-14 text-center">
-        <h1 className="font-display text-2xl italic text-ink">Order not found</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">Order not found</h1>
         <p className="mt-3 text-sm text-ink-soft">This tracking link is invalid or has expired.</p>
-        <Link href="/orders" className="mt-6 inline-block text-sm text-emerald-dark hover:underline">
-          ← Look up by order number instead
+        <Link href="/orders" className="mt-6 inline-block text-sm font-semibold text-accent hover:underline">
+          Look up by order number instead
         </Link>
       </div>
     );

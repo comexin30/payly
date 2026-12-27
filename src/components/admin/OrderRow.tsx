@@ -188,13 +188,13 @@ export function OrderRow({
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls={`order-details-${order.id}`}
-            className="rounded font-semibold text-purple hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple"
+            className="rounded font-semibold text-accent tabular hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             {order.order_number} <span aria-hidden="true">{open ? '−' : '+'}</span>
           </button>
         </td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Customer</span><span>{order.customer_name}</span></td>
-        <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Product</span><span>{order.product?.name ?? '—'}{order.product_variant_name ? <span className="mt-0.5 block text-[10px] font-semibold text-purple">{order.product_variant_name}</span> : null}</span></td>
+        <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Product</span><span>{order.product?.name ?? '—'}{order.product_variant_name ? <span className="mt-0.5 block text-[11px] font-medium text-accent">{order.product_variant_name}</span> : null}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Total</span><span>EGP {order.total_egp}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft capitalize md:table-cell md:px-4 md:py-3"><span className="text-xs normal-case text-ink-soft md:hidden">Method</span><span>{order.payment_method ?? '—'}</span></td>
         <td className="flex items-start justify-between gap-3 px-1 py-1.5 md:table-cell md:px-4 md:py-3"><span className="pt-1 text-xs text-ink-soft md:hidden">Status</span><div className="min-w-0">
@@ -368,7 +368,7 @@ export function OrderRow({
                         className="input mt-1 py-1.5 text-xs"
                         placeholder="e.g. https://... or a code"
                       />
-                      {fDelivery && <button type="button" onClick={() => navigator.clipboard.writeText(fDelivery)} className="mt-1 text-xs text-purple hover:underline">Copy delivery details</button>}
+                      {fDelivery && <button type="button" onClick={() => navigator.clipboard.writeText(fDelivery)} className="mt-1 text-xs font-medium text-accent hover:underline">Copy delivery details</button>}
                     </div>
                   </div>
 

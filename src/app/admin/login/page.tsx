@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { safeRedirectPath } from '@/lib/safeRedirect';
+import { PaylyWordmark } from '@/components/PaylyWordmark';
 
 function AdminLoginPageInner() {
   const router = useRouter();
@@ -27,10 +28,6 @@ function AdminLoginPageInner() {
       return;
     }
 
-    // Supabase Auth accepting the password only proves this is a valid
-    // account. Admin access additionally requires an admin_users row. Check
-    // that on the server before navigating so a normal customer account does
-    // not appear to "reload" the login page with no explanation.
     const adminCheck = await fetch('/api/admin/session', {
       method: 'GET',
       credentials: 'same-origin',
@@ -55,38 +52,37 @@ function AdminLoginPageInner() {
 
   return (
     <div className="container-page flex min-h-[70vh] items-center justify-center py-14">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm rounded border border-line bg-white/50 p-8">
-        <h1 className="font-display text-2xl italic text-ink">Admin sign in</h1>
-        <p className="mt-2 text-sm text-ink-soft">Manage products, orders, and settings.</p>
+      <form onSubmit={handleSubmit} className="card w-full max-w-sm p-8">
+        <div className="mb-5">
+          <PaylyWordmark variant="dark" className="h-6 w-auto" />
+        </div>
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Admin sign in</h1>
+        <p className="mt-1.5 text-sm text-ink-soft">Manage products, orders, and settings.</p>
 
-        <label className="mt-6 block text-sm text-ink-soft">
+        <label className="mt-6 block text-sm font-medium text-ink">
           Email
           <input
             required
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="input mt-1"
+            className="input mt-1.5 font-normal"
           />
         </label>
-        <label className="mt-4 block text-sm text-ink-soft">
+        <label className="mt-4 block text-sm font-medium text-ink">
           Password
           <input
             required
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="input mt-1"
+            className="input mt-1.5 font-normal"
           />
         </label>
 
-        {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-lg border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="mt-6 w-full rounded bg-ink px-5 py-3 text-sm font-medium text-paper hover:bg-emerald-dark disabled:opacity-60"
-        >
+        <button type="submit" disabled={submitting} className="btn-dark mt-6 w-full py-2.5 disabled:opacity-60">
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

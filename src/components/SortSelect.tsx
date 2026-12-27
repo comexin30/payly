@@ -7,7 +7,7 @@ export function SortSelect({ defaultValue }: { defaultValue: string }) {
       name="sort"
       defaultValue={defaultValue}
       onChange={(e) => e.currentTarget.form?.requestSubmit()}
-      className="input w-auto min-w-[170px] py-2.5 text-xs"
+      className="input w-auto min-w-[168px] py-2 text-xs"
     >
       <option value="featured">Featured</option>
       <option value="price_asc">Price: low to high</option>

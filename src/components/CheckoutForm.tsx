@@ -262,36 +262,36 @@ export function CheckoutForm({
 
   if (step === 'pay' && orderNumber) {
     return (
-      <div className="premium-panel animate-rise overflow-hidden p-0">
-        <div className="border-b border-purple/10 bg-gradient-to-r from-purple-pale via-white to-[#eef7ff] px-6 py-5">
+      <div className="card animate-rise overflow-hidden p-0">
+        <div className="border-b border-line bg-recessed/50 px-6 py-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-purple/70">Order ready for payment</p>
-              <p className="mt-1 font-bold text-ink">{orderNumber}</p>
-              {selectedVariant && <p className="mt-1 text-xs font-semibold text-purple">{product.name} · {selectedVariant.name}</p>}
+              <p className="text-xs font-medium text-accent">Order ready for payment</p>
+              <p className="mt-1 font-semibold text-ink tabular">{orderNumber}</p>
+              {selectedVariant && <p className="mt-0.5 text-xs font-medium text-ink-soft">{product.name} · {selectedVariant.name}</p>}
             </div>
-            <span className="shrink-0 rounded-full border border-emerald/15 bg-emerald-light px-3 py-1 text-[10px] font-bold text-emerald-dark">Manual verification</span>
+            <span className="shrink-0 rounded-md border border-accent/25 bg-accent-pale px-2.5 py-1 text-[11px] font-semibold text-accent-ink">Manual verification</span>
           </div>
         </div>
 
         <div className="p-6">
-          <p className="text-xs text-ink-soft">Amount to send</p>
+          <p className="text-xs font-medium text-ink-muted">Amount to send</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-3xl font-extrabold tracking-tight text-ink">{formatEGP(payableTotal)}</p>
+            <p className="text-3xl font-bold tracking-tight text-ink tabular">{formatEGP(payableTotal)}</p>
             <button
               type="button"
               onClick={() => copyValue('amount', String(payableTotal))}
               className="btn-secondary shrink-0 px-3.5 py-2 text-xs"
             >
-              {copiedKey === 'amount' ? 'Copied ✓' : 'Copy amount'}
+              {copiedKey === 'amount' ? 'Copied' : 'Copy amount'}
             </button>
           </div>
-          {appliedCoupon && <p className="mt-1 text-xs font-semibold text-emerald-dark">You saved {formatEGP(appliedCoupon.discount)} with {appliedCoupon.code}.</p>}
+          {appliedCoupon && <p className="mt-1 text-xs font-semibold text-accent">You saved {formatEGP(appliedCoupon.discount)} with {appliedCoupon.code}.</p>}
 
           {form.payment_method === 'instapay' ? (
             <div className="mt-6 space-y-4">
-              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink">{formatEGP(payableTotal)}</strong> via InstaPay to:</p>
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-3.5 font-semibold text-ink shadow-sm">
+              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink tabular">{formatEGP(payableTotal)}</strong> via InstaPay to:</p>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-pale/55 px-4 py-3 font-semibold text-accent-ink">
                 <span className="min-w-0 break-all">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</span>
                 {orderPaymentRecipient && (
                   <button
@@ -299,20 +299,20 @@ export function CheckoutForm({
                     onClick={() => copyValue('recipient', orderPaymentRecipient)}
                     className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
                   >
-                    {copiedKey === 'recipient' ? 'Copied ✓' : 'Copy'}
+                    {copiedKey === 'recipient' ? 'Copied' : 'Copy'}
                   </button>
                 )}
               </div>
               {orderPaymentLink && (
-                <a href={orderPaymentLink} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
-                  Open InstaPay <span aria-hidden="true" className="ml-1">↗</span>
+                <a href={orderPaymentLink} target="_blank" rel="noopener noreferrer" className="btn-dark w-full">
+                  Open InstaPay
                 </a>
               )}
             </div>
           ) : (
             <div className="mt-6 space-y-4">
-              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink">{formatEGP(payableTotal)}</strong> via Telda to:</p>
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-3.5 font-semibold text-ink shadow-sm">
+              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink tabular">{formatEGP(payableTotal)}</strong> via Telda to:</p>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-pale/55 px-4 py-3 font-semibold text-accent-ink">
                 <span className="min-w-0 break-all">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</span>
                 {orderPaymentRecipient && (
                   <button
@@ -320,24 +320,23 @@ export function CheckoutForm({
                     onClick={() => copyValue('recipient', orderPaymentRecipient)}
                     className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
                   >
-                    {copiedKey === 'recipient' ? 'Copied ✓' : 'Copy'}
+                    {copiedKey === 'recipient' ? 'Copied' : 'Copy'}
                   </button>
                 )}
               </div>
             </div>
           )}
 
-          <div className="mt-5 flex gap-3 rounded-xl border border-gold/20 bg-gold-light/55 p-4 text-xs leading-5 text-[#725314]">
-            <span aria-hidden="true" className="text-base">✦</span>
-            <p>Double-check the recipient before sending. Payly never charges your card and never confirms payments automatically; every InstaPay/Telda transfer is checked manually.</p>
+          <div className="mt-5 rounded-lg border border-gold/25 bg-gold-light p-4 text-xs leading-5 text-gold">
+            <p>Double-check the recipient before sending. Payly never charges your card and never confirms payments automatically; every InstaPay or Telda transfer is checked manually.</p>
           </div>
 
           <button
             onClick={() => orderToken && router.push(`/checkout/confirm/${orderNumber}?token=${encodeURIComponent(orderToken)}`)}
             disabled={!orderToken}
-            className="mt-6 w-full btn-primary disabled:opacity-60"
+            className="btn-primary mt-6 w-full py-3 disabled:opacity-60"
           >
-            I&apos;ve completed the payment <span className="ml-1 transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+            I&apos;ve completed the payment
           </button>
         </div>
       </div>
@@ -345,17 +344,17 @@ export function CheckoutForm({
   }
 
   return (
-    <form onSubmit={handleCreateOrder} noValidate className="premium-panel animate-rise overflow-hidden p-0">
-      <div className="border-b border-purple/10 bg-gradient-to-r from-purple-pale via-white to-[#eef7ff] px-6 py-5">
+    <form onSubmit={handleCreateOrder} noValidate className="card animate-rise overflow-hidden p-0">
+      <div className="border-b border-line bg-recessed/50 px-6 py-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-purple/70">Complete your details</p>
-            <p className="mt-1 text-lg font-extrabold text-ink">{product.name}</p>
-            {selectedVariant && <p className="mt-1 text-xs font-semibold text-purple">{selectedVariant.name}</p>}
+            <p className="text-xs font-medium text-accent">Your details</p>
+            <p className="mt-1 text-lg font-semibold text-ink">{product.name}</p>
+            {selectedVariant && <p className="mt-0.5 text-xs font-medium text-ink-soft">{selectedVariant.name}</p>}
           </div>
           <div className="text-right">
-            <p className="text-2xl font-extrabold tracking-tight text-ink">{formatEGP(total)}</p>
-            {appliedCoupon && <p className="text-[10px] font-semibold text-emerald-dark">−{formatEGP(appliedCoupon.discount)} saved</p>}
+            <p className="text-2xl font-bold tracking-tight text-ink tabular">{formatEGP(total)}</p>
+            {appliedCoupon && <p className="text-[11px] font-semibold text-accent tabular">−{formatEGP(appliedCoupon.discount)} saved</p>}
           </div>
         </div>
       </div>
@@ -504,7 +503,7 @@ export function CheckoutForm({
                         />
                       </span>
                       <span className="truncate whitespace-nowrap">{PAYMENT_METHOD_LABEL[method]}</span>
-                      {selected && <span className="ml-auto shrink-0 text-purple" aria-hidden="true">✓</span>}
+                      {selected && <span className="ml-auto shrink-0 text-accent" aria-hidden="true">✓</span>}
                     </label>
                   );
                 })}
@@ -513,20 +512,20 @@ export function CheckoutForm({
             {fieldErrors.payment_method && <p id="payment_method-error" role="alert" className="field-error-text">{fieldErrors.payment_method}</p>}
           </fieldset>
 
-          <div data-checkout-field="terms_accepted" className={`rounded-xl border p-4 ${fieldErrors.terms_accepted ? 'border-danger/30 bg-red-50' : 'border-line bg-white/55'}`}>
+          <div data-checkout-field="terms_accepted" className={`rounded-xl border p-4 ${fieldErrors.terms_accepted ? 'border-danger/30 bg-danger-bg' : 'border-line bg-recessed/40'}`}>
             <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-ink">
               <input
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => { setTermsAccepted(e.target.checked); clearFieldError('terms_accepted'); }}
-                className="mt-1 h-4 w-4 accent-purple"
+                className="mt-1 h-4 w-4 accent-accent"
                 aria-invalid={Boolean(fieldErrors.terms_accepted)}
                 aria-describedby={fieldErrors.terms_accepted ? 'terms_accepted-error' : undefined}
               />
               <span>
-                I agree to Payly&apos;s <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-purple hover:underline">Terms</a>,{' '}
-                <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-purple hover:underline">Refund Policy</a>, and{' '}
-                <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-purple hover:underline">Privacy Policy</a>.
+                I agree to Payly&apos;s <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Terms</a>,{' '}
+                <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Refund Policy</a>, and{' '}
+                <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Privacy Policy</a>.
               </span>
             </label>
             {fieldErrors.terms_accepted && <p id="terms_accepted-error" role="alert" className="field-error-text">{fieldErrors.terms_accepted}</p>}
@@ -534,16 +533,16 @@ export function CheckoutForm({
         </div>
 
         {error && (
-          <div role="alert" className="mt-5 rounded-xl border border-danger/20 bg-red-50 px-4 py-3 text-sm font-medium text-danger">
+          <div role="alert" className="mt-5 rounded-lg border border-danger/20 bg-danger-bg px-4 py-3 text-sm font-medium text-danger">
             {error}
           </div>
         )}
 
-        <button type="submit" disabled={submitting || enabledMethods.length === 0} className="mt-6 w-full btn-primary disabled:opacity-60">
+        <button type="submit" disabled={submitting || enabledMethods.length === 0} className="btn-primary mt-6 w-full py-3 disabled:opacity-60">
           {submitting ? (
             <><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Placing order…</>
           ) : (
-            <>Continue to manual payment <span className="ml-1" aria-hidden="true">→</span></>
+            <>Continue to manual payment</>
           )}
         </button>
         <p className="mt-3 text-center text-[10px] leading-4 text-ink-soft">You will pay in EGP by InstaPay or Telda. No card, wallet, or automatic payment is used on Payly.</p>

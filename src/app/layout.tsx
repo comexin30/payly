@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import { Fraunces, IBM_Plex_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -13,13 +13,13 @@ import { headers } from 'next/headers';
 import { getSiteUrl } from '@/lib/siteUrl';
 import { serializeJsonLd } from '@/lib/jsonLd';
 
-const sans = Manrope({
+const sans = IBM_Plex_Sans({
   subsets: ['latin'],
   variable: '--font-sans',
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700'],
 });
 
-const display = Cormorant_Garamond({
+const display = Fraunces({
   subsets: ['latin'],
   variable: '--font-display',
   weight: ['500', '600', '700'],
@@ -39,9 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       'Order app subscriptions in EGP, pay manually via InstaPay or Telda, and track verification and fulfillment.',
     icons: {
-      icon: [{ url: '/payly-favicon.png', type: 'image/png' }],
-      shortcut: '/payly-favicon.png',
-      apple: '/payly-favicon.png',
+      icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+      shortcut: '/favicon.svg',
     },
     alternates: { canonical: siteUrl },
     openGraph: {
@@ -83,16 +82,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${display.variable}`}>
-      <body className="min-h-screen bg-paper font-sans text-ink antialiased">
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <OrganizationJsonLd settings={settings} nonce={nonce} />
         <Suspense fallback={null}><AnalyticsTracker /></Suspense>
         <ScrollToTop />
         <a href="#main-content" className="skip-link">Skip to content</a>
-        <div className="relative isolate flex min-h-screen flex-col overflow-x-clip">
-          <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[580px] bg-brand-mesh opacity-90" />
-          <div className="pointer-events-none absolute -left-28 top-40 -z-10 h-72 w-72 rounded-full bg-[#b89aff]/[0.18] blur-3xl" />
-          <div className="pointer-events-none absolute right-[-90px] top-28 -z-10 h-80 w-80 rounded-full bg-[#87d8ff]/[0.15] blur-3xl" />
-          <div className="pointer-events-none absolute bottom-10 left-1/3 -z-10 h-72 w-72 rounded-full bg-[#ffc4e6]/[0.12] blur-3xl" />
+        <div className="flex min-h-screen flex-col overflow-x-clip">
           {promo && <PromoBanner promo={promo} />}
           <Navbar brandName={settings.brand_name} />
           <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>

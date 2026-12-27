@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { safeRedirectPath } from '@/lib/safeRedirect';
+import { PaylyWordmark } from '@/components/PaylyWordmark';
 
 function SignupPageInner() {
   const router = useRouter();
@@ -31,10 +32,6 @@ function SignupPageInner() {
       return;
     }
 
-    // full_name/whatsapp travel as auth user metadata; a database trigger
-    // (handle_new_customer_user) creates the customers row from them, so
-    // the profile exists immediately even if email confirmation is
-    // required before a session is issued.
     const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
@@ -64,12 +61,12 @@ function SignupPageInner() {
   if (needsConfirmation) {
     return (
       <div className="container-page flex min-h-[70vh] items-center justify-center py-14 text-center">
-        <div className="max-w-sm">
-          <h1 className="font-display text-2xl italic text-ink">Check your email</h1>
-          <p className="mt-3 text-sm text-ink-soft">
+        <div className="card max-w-sm p-8">
+          <h1 className="font-display text-2xl font-semibold text-ink">Check your email</h1>
+          <p className="mt-3 text-sm leading-6 text-ink-soft">
             We sent a confirmation link to {email}. Confirm your address, then sign in below.
           </p>
-          <Link href="/account/login" className="mt-6 inline-block text-sm text-emerald-dark hover:underline">
+          <Link href="/account/login" className="btn-primary mt-6 w-full">
             Go to sign in
           </Link>
         </div>
@@ -78,74 +75,89 @@ function SignupPageInner() {
   }
 
   return (
-    <div className="container-page flex min-h-[calc(100vh-150px)] items-center justify-center py-8">
-      <div className="w-full max-w-lg rounded-2xl border border-line bg-white p-7 shadow-soft sm:p-10">
-      <form onSubmit={handleSubmit}>
-        <div className="border-b border-line pb-3 text-center text-sm font-semibold text-purple">Create an account</div>
-        <h1 className="mt-7 text-2xl font-extrabold tracking-tight text-ink">Create your account</h1>
-        <p className="mt-2 text-sm text-ink-soft">Track orders and see payment status in one place.</p>
+    <div className="container-page flex min-h-[calc(100vh-150px)] items-center justify-center py-10">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-soft lg:grid-cols-[0.88fr_1.12fr]">
+        <div className="hidden flex-col justify-between bg-ink p-10 text-white lg:flex">
+          <div>
+            <PaylyWordmark variant="light" className="h-7 w-auto" />
+            <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-white">
+              One place for your subscriptions.
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-white/65">
+              Keep your order history, delivery details, and referral code organized.
+            </p>
+          </div>
+          <ul className="space-y-3 border-t border-white/10 pt-6 text-sm text-white/80">
+            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>EGP pricing with manual verification</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>Saved order history and receipts</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent-bright">✓</span>Verified reviews after delivery</li>
+          </ul>
+        </div>
 
-        <label className="mt-6 block text-sm text-ink-soft">
-          Full name
-          <input
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="input mt-1"
-          />
-        </label>
-        <label className="mt-4 block text-sm text-ink-soft">
-          Email
-          <input
-            required
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="input mt-1"
-          />
-        </label>
-        <label className="mt-4 block text-sm text-ink-soft">
-          WhatsApp number <span className="text-xs font-normal text-ink-soft">(optional)</span>
-          <input
-            type="tel"
-            inputMode="numeric"
-            pattern="[0-9]{6,15}"
-            maxLength={15}
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, '').slice(0, 15))}
-            className="input mt-1"
-            placeholder="01012345678"
-          />
-        </label>
-        <label className="mt-4 block text-sm text-ink-soft">
-          Password
-          <input
-            required
-            minLength={8}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="input mt-1"
-          />
-        </label>
+        <form onSubmit={handleSubmit} className="p-7 sm:p-10">
+          <div className="mb-6 lg:hidden">
+            <PaylyWordmark variant="dark" className="h-6 w-auto" />
+          </div>
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Create your account</h1>
+          <p className="mt-1.5 text-sm text-ink-soft">Track orders and see payment status in one place.</p>
 
-        {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
+          <label className="mt-6 block text-sm font-medium text-ink">
+            Full name
+            <input
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="input mt-1.5 font-normal"
+            />
+          </label>
+          <label className="mt-4 block text-sm font-medium text-ink">
+            Email
+            <input
+              required
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input mt-1.5 font-normal"
+            />
+          </label>
+          <label className="mt-4 block text-sm font-medium text-ink">
+            WhatsApp number <span className="text-xs font-normal text-ink-muted">(optional)</span>
+            <input
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]{6,15}"
+              maxLength={15}
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, '').slice(0, 15))}
+              className="input mt-1.5 font-normal"
+              placeholder="01012345678"
+            />
+          </label>
+          <label className="mt-4 block text-sm font-medium text-ink">
+            Password
+            <input
+              required
+              minLength={8}
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input mt-1.5 font-normal"
+            />
+          </label>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="btn-primary mt-6 w-full disabled:opacity-60"
-        >
-          {submitting ? 'Creating account…' : 'Create account'}
-        </button>
+          {error && <p role="alert" className="mt-4 rounded-lg border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger">{error}</p>}
 
-        <p className="mt-4 text-center text-xs text-ink-soft">
-          Already have an account?{' '}
-          <Link href="/account/login" className="font-semibold text-purple hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </form>
+          <button type="submit" disabled={submitting} className="btn-primary mt-6 w-full py-2.5 disabled:opacity-60">
+            {submitting ? 'Creating account…' : 'Create account'}
+          </button>
+
+          <p className="mt-5 text-center text-xs text-ink-soft">
+            Already have an account?{' '}
+            <Link href="/account/login" className="font-semibold text-accent hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </form>
       </div>
     </div>
   );

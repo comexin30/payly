@@ -46,34 +46,42 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   };
 
   return (
-    <div className="container-page pb-24 pt-8 sm:pt-10 lg:pb-10">
+    <div className="container-page pb-24 pt-8 sm:pt-10 lg:pb-12">
       <ProductViewTracker productId={product.id} slug={product.slug} />
       <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <Link href="/services" className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-semibold text-ink-soft shadow-sm transition hover:text-purple">← Back to subscriptions</Link>
+      <Link
+        href="/services"
+        className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"
+      >
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M10 3.5 5.5 8 10 12.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Back to subscriptions
+      </Link>
 
       <ProductPlanSelector product={product} reviewAverage={summary.average} reviewCount={summary.count} />
 
-      <section className="mt-8 premium-panel p-6 sm:p-8">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="section-kicker">Verified feedback</p>
-            <h2 className="section-title mt-2">Customer reviews</h2>
-            <p className="mt-2 text-sm text-ink-soft">Only customers with a fulfilled Payly order can submit a review.</p>
-          </div>
+      <section className="card mt-8 p-6 sm:p-8">
+        <div>
+          <p className="section-kicker">Verified feedback</p>
+          <h2 className="section-title mt-1.5">Customer reviews</h2>
+          <p className="mt-2 text-sm text-ink-soft">Only customers with a fulfilled Payly order can submit a review.</p>
         </div>
         {reviews.length === 0 ? (
-          <div className="premium-panel mt-4 p-6 text-sm text-ink-soft">No approved reviews yet.</div>
+          <div className="mt-5 rounded-xl border border-line bg-recessed/50 p-6 text-sm text-ink-soft">No approved reviews yet.</div>
         ) : (
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
             {reviews.map((review) => (
-              <article key={review.id} className="card premium-card p-5">
+              <article key={review.id} className="rounded-xl border border-line bg-canvas/50 p-5">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold text-gold" aria-label={`${review.rating} out of 5 stars`}><span aria-hidden="true">{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</span></span>
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-ink-soft">{formatDate(review.created_at)}</span>
+                  <span className="font-semibold tracking-[0.1em] text-gold" aria-label={`${review.rating} out of 5 stars`}>
+                    <span aria-hidden="true">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
+                  </span>
+                  <span className="text-xs text-ink-muted tabular">{formatDate(review.created_at)}</span>
                 </div>
-                {review.title && <h3 className="mt-3 font-semibold text-ink">{review.title}</h3>}
+                {review.title && <h3 className="mt-3 text-sm font-semibold text-ink">{review.title}</h3>}
                 <p className="mt-2 text-sm leading-6 text-ink-soft">{review.comment}</p>
-                <p className="mt-3 text-xs font-semibold text-ink">{review.customer_name} · Verified purchase</p>
+                <p className="mt-3 border-t border-line pt-3 text-xs font-semibold text-ink">{review.customer_name}</p>
               </article>
             ))}
           </div>

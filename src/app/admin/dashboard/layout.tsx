@@ -7,10 +7,10 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   if (!session) redirect('/admin/login');
 
   return (
-    <div className="container-page py-5 sm:py-7">
-      <div className="grid gap-5 lg:grid-cols-[210px_1fr]">
+    <div className="container-page py-6 sm:py-8">
+      <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
         <AdminSidebar email={session.email} />
-        <div className="min-w-0 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-7">{children}</div>
+        <div className="card min-w-0 p-5 sm:p-7">{children}</div>
       </div>
     </div>
   );

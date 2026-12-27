@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProductCard } from '@/components/ProductCard';
+import { CatalogFiltersShell } from '@/components/CatalogFiltersShell';
+import { SortSelect } from '@/components/SortSelect';
 import { getActiveProducts } from '@/lib/products';
 import { isProductCategory, isProductSort, PRODUCT_CATEGORIES } from '@/lib/catalog';
 import { getSiteUrl } from '@/lib/siteUrl';
@@ -37,7 +39,23 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   const min = raw.min && Number.isFinite(Number(raw.min)) && Number(raw.min) >= 0 ? Number(raw.min) : undefined;
   const max = raw.max && Number.isFinite(Number(raw.max)) && Number(raw.max) >= 0 ? Number(raw.max) : undefined;
 
-  const products = await getActiveProducts({ q, category, sort, minPrice: min, maxPrice: max });
+  const hasFilters = Boolean(q || category || min !== undefined || max !== undefined);
+  const [products, allActiveProducts] = hasFilters
+    ? await Promise.all([
+        getActiveProducts({ q, category, sort, minPrice: min, maxPrice: max }),
+        getActiveProducts(),
+      ])
+    : await getActiveProducts({ sort }).then((items) => [items, items] as const);
+
+  const categoryCounts = new Map<string, number>();
+  for (const item of allActiveProducts) {
+    categoryCounts.set(item.category, (categoryCounts.get(item.category) ?? 0) + 1);
+  }
+  const visibleCategories = PRODUCT_CATEGORIES.filter(
+    (cat) => (categoryCounts.get(cat) ?? 0) > 0 || cat === category
+  );
+  const activeFilterCount = (category ? 1 : 0) + (min !== undefined || max !== undefined ? 1 : 0);
+
   const current: SearchParams = {
     ...(q ? { q } : {}),
     ...(category ? { category } : {}),
@@ -72,23 +90,25 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       </section>
 
       <div className="mt-7 grid gap-6 lg:grid-cols-[265px_1fr]">
-        <aside className="premium-panel h-fit p-4 lg:sticky lg:top-28">
+        <CatalogFiltersShell activeCount={activeFilterCount}>
           <div className="rounded-[24px] border border-purple/10 bg-[linear-gradient(135deg,rgba(240,236,255,.72),rgba(255,255,255,.92),rgba(237,248,255,.92))] p-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-purple/70">Categories</p>
             <div className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
               <Link
                 href={queryHref(current, { category: undefined })}
-                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full ${!category ? 'bg-white text-purple shadow-sm ring-1 ring-purple/10' : 'text-ink-soft hover:bg-white/70 hover:text-ink'}`}
+                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full ${!category ? 'bg-white text-purple shadow-sm ring-1 ring-purple/10' : 'text-ink-soft hover:bg-white/70 hover:text-ink'}`}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />All subscriptions
+                <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />All subscriptions</span>
+                <span className="text-[10px] opacity-65">{allActiveProducts.length}</span>
               </Link>
-              {PRODUCT_CATEGORIES.map((cat) => (
+              {visibleCategories.map((cat) => (
                 <Link
                   key={cat}
                   href={queryHref(current, { category: cat })}
-                  className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full ${category === cat ? 'bg-white text-purple shadow-sm ring-1 ring-purple/10' : 'text-ink-soft hover:bg-white/70 hover:text-ink'}`}
+                  className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full ${category === cat ? 'bg-white text-purple shadow-sm ring-1 ring-purple/10' : 'text-ink-soft hover:bg-white/70 hover:text-ink'}`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />{cat}
+                  <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />{cat}</span>
+                  <span className="text-[10px] opacity-65">{categoryCounts.get(cat) ?? 0}</span>
                 </Link>
               ))}
             </div>
@@ -105,7 +125,13 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             </div>
             <button className="btn-secondary mt-3 w-full py-2.5 text-xs">Apply price</button>
           </form>
-        </aside>
+
+          {activeFilterCount > 0 && (
+            <Link href={q ? `/services?q=${encodeURIComponent(q)}` : '/services'} className="mt-3 block text-center text-xs font-semibold text-purple hover:underline">
+              Clear active filters
+            </Link>
+          )}
+        </CatalogFiltersShell>
 
         <div className="min-w-0">
           <div className="premium-panel mb-4 p-3 sm:p-4">
@@ -114,6 +140,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
                 <p className="text-xs text-ink-soft">
                   {products.length} {products.length === 1 ? 'subscription' : 'subscriptions'}
                   {q ? <> matching <strong className="text-ink">“{q}”</strong></> : null}
+                  {category ? <> in <strong className="text-ink">{category}</strong></> : null}
                 </p>
               </div>
               <form action="/services" className="flex flex-wrap items-center gap-2">
@@ -122,14 +149,8 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
                 {min !== undefined && <input type="hidden" name="min" value={min} />}
                 {max !== undefined && <input type="hidden" name="max" value={max} />}
                 <label htmlFor="sort" className="text-xs text-ink-soft">Sort</label>
-                <select id="sort" name="sort" defaultValue={sort} className="input w-auto min-w-[170px] py-2.5 text-xs">
-                  <option value="featured">Featured</option>
-                  <option value="price_asc">Price: low to high</option>
-                  <option value="price_desc">Price: high to low</option>
-                  <option value="newest">Newest</option>
-                  <option value="name">Name A–Z</option>
-                </select>
-                <button className="btn-secondary py-2.5 text-xs">Go</button>
+                <SortSelect defaultValue={sort} />
+                <button className="btn-secondary py-2.5 text-xs sr-only sm:not-sr-only">Go</button>
               </form>
             </div>
           </div>

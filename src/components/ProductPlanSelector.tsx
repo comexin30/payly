@@ -46,7 +46,7 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
       <section className="premium-panel animate-rise overflow-hidden p-6 sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row">
           <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-[28px] bg-[radial-gradient(circle_at_top_left,rgba(124,77,255,.18),transparent_32%),linear-gradient(145deg,#f8f4ff_0%,#fdfdff_55%,#eef8ff_100%)] shadow-sm ring-1 ring-purple/10">
-            {product.image_url ? <Image src={product.image_url} alt={product.name} fill className="object-contain p-3" /> : <span className="flex h-full items-center justify-center text-4xl font-bold text-purple">{product.name.charAt(0)}</span>}
+            {product.image_url ? <Image src={product.image_url} alt={product.name} fill sizes="112px" className="object-contain p-3" /> : <span className="flex h-full items-center justify-center text-4xl font-bold text-purple">{product.name.charAt(0)}</span>}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
           {details.description && <p className="mt-5 max-w-2xl whitespace-pre-line text-sm leading-7 text-ink-soft">{details.description}</p>}
           <div className="mt-7 border-t border-line pt-6">
             <p className="font-display text-[1.75rem] font-semibold leading-none tracking-[-0.03em] text-ink">What you receive</p>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">{included.map((item) => <li key={item} className="flex gap-2 text-sm text-ink-soft"><span className="font-bold text-purple">✓</span>{item}</li>)}</ul>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">{included.map((item, index) => <li key={`${item}-${index}`} className="flex gap-2 text-sm text-ink-soft"><span className="font-bold text-purple">✓</span>{item}</li>)}</ul>
           </div>
           <dl className="mt-7 grid gap-3 border-t border-line pt-5 text-sm sm:grid-cols-3">
             <div className="rounded-2xl bg-paper-dim/[0.55] p-4"><dt className="text-xs uppercase tracking-[0.14em] text-ink-soft">Duration</dt><dd className="mt-1 font-semibold text-ink">{details.duration}</dd></div>
@@ -117,6 +117,18 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
           <p className="mt-5 text-[10px] leading-4 text-ink-soft">Payly does not automatically charge a card or convert EGP to another currency.</p>
         </div>
       </aside>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-purple/15 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(33,22,87,0.10)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-semibold text-ink-soft">{details.planName}</p>
+            <p className="text-lg font-extrabold leading-tight text-ink">{formatEGP(details.price)}</p>
+          </div>
+          <Link href={checkoutHref} className="btn-primary shrink-0 px-5 py-3 text-xs">
+            Get subscription <span className="ml-1" aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

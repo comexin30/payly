@@ -4,6 +4,7 @@ import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { PromoBanner } from '@/components/PromoBanner';
+import { ScrollToTop } from '@/components/ScrollToTop';
 import { getActivePublicPromo } from '@/lib/coupons';
 import { getSettings } from '@/lib/settings';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
@@ -81,10 +82,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nonce = headerStore.get('x-nonce') ?? undefined;
 
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${display.variable}`}>
       <body className="min-h-screen bg-paper font-sans text-ink antialiased">
         <OrganizationJsonLd settings={settings} nonce={nonce} />
         <Suspense fallback={null}><AnalyticsTracker /></Suspense>
+        <ScrollToTop />
         <a href="#main-content" className="skip-link">Skip to content</a>
         <div className="relative isolate flex min-h-screen flex-col overflow-x-clip">
           <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[580px] bg-brand-mesh opacity-90" />

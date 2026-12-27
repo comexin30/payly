@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
 import { trackEvent } from '@/lib/analyticsClient';
@@ -492,8 +493,15 @@ export function CheckoutForm({
                         onChange={() => { setForm({ ...form, payment_method: method }); clearFieldError('payment_method'); }}
                         className="sr-only"
                       />
-                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${selected ? 'bg-white/85 text-purple shadow-sm' : 'bg-purple-pale text-purple'}`}>
-                        {method === 'instapay' ? 'I' : 'T'}
+                      <span className={`relative flex h-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-line ${method === 'instapay' ? 'w-14 px-1' : 'w-8'} ${selected ? 'shadow-sm' : ''}`}>
+                        <Image
+                          src={method === 'instapay' ? '/payment/instapay-logo.png' : '/payment/telda-icon.png'}
+                          alt=""
+                          aria-hidden="true"
+                          width={method === 'instapay' ? 129 : 96}
+                          height={method === 'instapay' ? 23 : 96}
+                          className={method === 'instapay' ? 'h-auto w-full object-contain' : 'h-full w-full object-cover'}
+                        />
                       </span>
                       <span className="truncate whitespace-nowrap">{PAYMENT_METHOD_LABEL[method]}</span>
                       {selected && <span className="ml-auto shrink-0 text-purple" aria-hidden="true">✓</span>}

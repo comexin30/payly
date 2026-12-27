@@ -23,6 +23,7 @@ const bodySchema = z.object({
   customer_email: z.string().email(),
   customer_whatsapp: z.string().trim().refine((value) => value === '' || /^\d{6,15}$/.test(value), { message: 'WhatsApp must contain 6–15 digits only.' }),
   payment_method: z.enum(['instapay', 'telda']),
+  account_type: z.enum(['new', 'existing']).optional(),
   coupon_code: z.string().trim().max(60).optional(),
   referral_code: z.string().trim().max(40).optional(),
   terms_accepted: z.literal(true),
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
   // come from the database — never from browser-supplied price values.
   const { data: product, error: productError } = await supabase
     .from('products')
-    .select('id, price_egp, active, max_quantity')
+    .select('*')
     .eq('slug', input.product_slug)
     .maybeSingle();
 
@@ -118,6 +119,36 @@ export async function POST(req: NextRequest) {
       { error: `You can order at most ${product.max_quantity} of this subscription at a time.` },
       { status: 400 }
     );
+  }
+
+  const rawFulfillmentType = (product as Record<string, unknown>).account_fulfillment_type;
+  const fulfillmentType: 'both' | 'new_only' | 'existing_only' =
+    rawFulfillmentType === 'new_only' || rawFulfillmentType === 'existing_only'
+      ? rawFulfillmentType
+      : 'both';
+
+  let resolvedAccountType: 'new' | 'existing';
+  if (fulfillmentType === 'new_only') {
+    if (input.account_type === 'existing') {
+      return NextResponse.json({ error: 'This subscription is only available as a new account.' }, { status: 400 });
+    }
+    resolvedAccountType = 'new';
+  } else if (fulfillmentType === 'existing_only') {
+    if (input.account_type === 'new') {
+      return NextResponse.json({ error: 'This subscription can only be activated on an existing account.' }, { status: 400 });
+    }
+    resolvedAccountType = 'existing';
+  } else {
+    if (!input.account_type) {
+      return NextResponse.json(
+        {
+          error: 'Please select an account type before placing your order.',
+          issues: { fieldErrors: { account_type: ['Choose New account or Activate on existing account.'] } },
+        },
+        { status: 400 }
+      );
+    }
+    resolvedAccountType = input.account_type;
   }
 
   let selectedVariant: { id: string; product_id: string; name: string; price_egp: number; active: boolean } | null = null;
@@ -206,33 +237,50 @@ export async function POST(req: NextRequest) {
     });
     if (!orderNumber) break;
 
-    const { data, error: orderError } = await supabase
+    const insertPayload = {
+      order_number: orderNumber,
+      product_id: product.id,
+      product_variant_id: selectedVariant?.id ?? null,
+      product_variant_name: selectedVariant?.name ?? null,
+      unit_price_egp: unitPriceEgp,
+      account_type: resolvedAccountType,
+      customer_id: customerId,
+      customer_name: input.customer_name,
+      customer_email: input.customer_email,
+      customer_whatsapp: input.customer_whatsapp,
+      quantity: input.quantity,
+      subtotal_egp: subtotalEgp,
+      discount_egp: couponQuote.discountEgp,
+      coupon_code: couponQuote.code ?? null,
+      referral_code: normalizedReferralCode,
+      total_egp: totalEgp,
+      status: 'pending_payment',
+      payment_method: input.payment_method,
+      payment_recipient: paymentRecipient,
+      payment_link: paymentLink,
+      terms_accepted_at: new Date().toISOString(),
+      terms_version: settings.legal_version,
+    };
+
+    let { data, error: orderError } = await supabase
       .from('orders')
-      .insert({
-        order_number: orderNumber,
-        product_id: product.id,
-        product_variant_id: selectedVariant?.id ?? null,
-        product_variant_name: selectedVariant?.name ?? null,
-        unit_price_egp: unitPriceEgp,
-        customer_id: customerId,
-        customer_name: input.customer_name,
-        customer_email: input.customer_email,
-        customer_whatsapp: input.customer_whatsapp,
-        quantity: input.quantity,
-        subtotal_egp: subtotalEgp,
-        discount_egp: couponQuote.discountEgp,
-        coupon_code: couponQuote.code ?? null,
-        referral_code: normalizedReferralCode,
-        total_egp: totalEgp,
-        status: 'pending_payment',
-        payment_method: input.payment_method,
-        payment_recipient: paymentRecipient,
-        payment_link: paymentLink,
-        terms_accepted_at: new Date().toISOString(),
-        terms_version: settings.legal_version,
-      })
+      .insert(insertPayload)
       .select('id, order_number, total_egp, guest_token')
       .single();
+
+    // Allow checkout to continue smoothly if migration 0022 hasn't been run in Supabase yet.
+    if (orderError && (orderError as { code?: string }).code === '42703') {
+      console.warn('orders.account_type column missing — run RUN_THIS_IN_SUPABASE_0022.sql');
+      const fallbackPayload = { ...insertPayload };
+      delete (fallbackPayload as { account_type?: string }).account_type;
+      const retry = await supabase
+        .from('orders')
+        .insert(fallbackPayload)
+        .select('id, order_number, total_egp, guest_token')
+        .single();
+      data = retry.data;
+      orderError = retry.error;
+    }
 
     if (data) {
       order = data;
@@ -304,6 +352,7 @@ export async function POST(req: NextRequest) {
     product_variant_id: selectedVariant?.id ?? null,
     product_variant_name: selectedVariant?.name ?? null,
     unit_price_egp: unitPriceEgp,
+    account_type: resolvedAccountType,
     customer_email: input.customer_email,
     payment_method: input.payment_method,
     payment_recipient: paymentRecipient,

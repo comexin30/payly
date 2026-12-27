@@ -35,6 +35,7 @@ export const productAdminSchema = z.object({
   what_you_receive: z.string().max(2000).default(''),
   conditions: z.string().max(2000).nullable().optional(),
   max_quantity: z.number().int().min(1).max(1000).default(10),
+  account_fulfillment_type: z.enum(['both', 'new_only', 'existing_only']).default('both'),
   display_position: z.number().int().min(0).max(100000).default(0),
   variants: z.array(productVariantAdminSchema).max(50).default([]),
 });

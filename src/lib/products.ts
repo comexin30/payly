@@ -16,7 +16,16 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     .filter((variant) => variant.active !== false)
     .map((variant) => ({ ...variant, price_egp: Number(variant.price_egp), display_position: Number(variant.display_position) }))
     .sort((a, b) => a.display_position - b.display_position || a.price_egp - b.price_egp || a.name.localeCompare(b.name));
-  return { ...(row as unknown as Product), price_egp: Number(row.price_egp), variants };
+  const accountFulfillmentType =
+    row.account_fulfillment_type === 'new_only' || row.account_fulfillment_type === 'existing_only'
+      ? row.account_fulfillment_type
+      : 'both';
+  return {
+    ...(row as unknown as Product),
+    price_egp: Number(row.price_egp),
+    account_fulfillment_type: accountFulfillmentType,
+    variants,
+  };
 }
 
 const PRODUCT_SELECT = '*, variants:product_variants(*)';

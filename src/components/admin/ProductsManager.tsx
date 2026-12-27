@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Product, ProductVariant } from '@/lib/types';
+import { ACCOUNT_FULFILLMENT_TYPE_LABEL, AccountFulfillmentType, Product, ProductVariant } from '@/lib/types';
 import { PRODUCT_CATEGORIES, ProductCategory } from '@/lib/catalog';
 import { formatEGP } from '@/lib/format';
 
@@ -35,6 +35,7 @@ type ProductFormState = {
   featured: boolean;
   category: ProductCategory;
   max_quantity: number;
+  account_fulfillment_type: AccountFulfillmentType;
   display_position: number;
   variants: VariantFormState[];
 };
@@ -42,7 +43,7 @@ type ProductFormState = {
 const EMPTY_FORM: ProductFormState = {
   name: '', slug: '', short_description: '', description: '', duration: '1 month', price_egp: 1,
   image_url: '', fulfillment_time: '10–30 minutes after payment verification', what_you_receive: '', conditions: '',
-  active: true, featured: false, category: 'Others', max_quantity: 10, display_position: 0, variants: [],
+  active: true, featured: false, category: 'Others', max_quantity: 10, account_fulfillment_type: 'both', display_position: 0, variants: [],
 };
 
 function variantFromForm(product: ProductFormState): VariantFormState {
@@ -116,6 +117,7 @@ export function ProductsManager() {
       duration: product.duration, price_egp: Number(product.base_price_egp ?? product.price_egp), image_url: product.image_url,
       fulfillment_time: product.fulfillment_time, what_you_receive: product.what_you_receive, conditions: product.conditions ?? '',
       active: product.active, featured: product.featured, category: product.category ?? 'Others', max_quantity: product.max_quantity,
+      account_fulfillment_type: product.account_fulfillment_type ?? 'both',
       display_position: product.display_position, variants: (product.variants ?? []).map(variantToForm),
     });
   }
@@ -209,6 +211,19 @@ export function ProductsManager() {
           <TextField label="Default duration" value={form.duration} onChange={(v) => setForm({ ...form, duration: v })} maxLength={60} />
           <TextField label={form.variants.some((variant) => variant.active) ? 'Base price (EGP)' : 'Price (EGP)'} type="number" value={String(form.price_egp)} onChange={(v) => setForm({ ...form, price_egp: Number(v) })} min={1} step="0.01" hint={form.variants.some((variant) => variant.active) ? 'Kept as the fallback price. The storefront displays the cheapest active option while plans are active.' : 'Customer-facing EGP price when there are no active options.'} />
           <TextField label="Max quantity per order" type="number" value={String(form.max_quantity)} onChange={(v) => setForm({ ...form, max_quantity: Math.max(1, Number(v) || 1) })} min={1} max={1000} step="1" />
+          <label className="block text-sm font-medium text-ink">
+            Account fulfillment type
+            <select
+              value={form.account_fulfillment_type}
+              onChange={(e) => setForm({ ...form, account_fulfillment_type: e.target.value as AccountFulfillmentType })}
+              className="input mt-1"
+            >
+              <option value="both">Both (New or Existing)</option>
+              <option value="new_only">New account only</option>
+              <option value="existing_only">Existing account only</option>
+            </select>
+            <span className="mt-1 block text-xs font-normal text-ink-soft">Controls which account setup option customers see before checkout.</span>
+          </label>
           <TextField label="Display position" type="number" value={String(form.display_position)} onChange={(v) => setForm({ ...form, display_position: Math.max(0, Number(v) || 0) })} min={0} max={100000} step="1" />
           <TextField label="Default fulfillment time" value={form.fulfillment_time} onChange={(v) => setForm({ ...form, fulfillment_time: v })} full maxLength={120} />
 
@@ -249,10 +264,10 @@ export function ProductsManager() {
       )}
 
       <div className="card mt-6 overflow-x-auto"><table className="w-full min-w-[700px] text-sm"><thead className="bg-recessed text-left text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Options</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" /></tr></thead><tbody className="divide-y divide-line">
-        {!loading && products.map((product) => { const activeOptions = (product.variants ?? []).filter((variant) => variant.active); return <tr key={product.id}><td className="px-4 py-3 text-ink"><span className="flex items-center gap-3">{product.image_url ? <>
+        {!loading && products.map((product) => { const activeOptions = (product.variants ?? []).filter((variant) => variant.active); const acctType = product.account_fulfillment_type ?? 'both'; return <tr key={product.id}><td className="px-4 py-3 text-ink"><span className="flex items-center gap-3">{product.image_url ? <>
           {/* Product images are admin-provided Supabase URLs; native img is intentional here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={product.image_url} alt="" className="h-9 w-9 rounded-lg object-cover" /></> : <span className="h-9 w-9 rounded-lg bg-recessed" />}<span className="font-semibold">{product.name}{product.featured && ' ★'}</span></span></td><td className="px-4 py-3 text-ink-soft tabular">{activeOptions.length ? `From ${formatEGP(product.price_egp)}` : formatEGP(product.price_egp)}</td><td className="px-4 py-3 text-ink-soft tabular">{activeOptions.length ? `${activeOptions.length} active` : 'Single price'}</td><td className="px-4 py-3 text-ink-soft">{product.active ? 'Active' : 'Inactive'}</td><td className="px-4 py-3 text-right"><button onClick={() => startEdit(product)} className="font-semibold text-accent hover:underline">Edit</button>{product.active && <button onClick={() => handleDeactivate(product.id)} className="ml-4 text-danger hover:underline">Deactivate</button>}</td></tr>; })}
+          <img src={product.image_url} alt="" className="h-9 w-9 rounded-lg object-cover" /></> : <span className="h-9 w-9 rounded-lg bg-recessed" />}<span><span className="block font-semibold">{product.name}{product.featured && ' ★'}</span><span className="block text-[11px] text-ink-muted">{ACCOUNT_FULFILLMENT_TYPE_LABEL[acctType]}</span></span></span></td><td className="px-4 py-3 text-ink-soft tabular">{activeOptions.length ? `From ${formatEGP(product.price_egp)}` : formatEGP(product.price_egp)}</td><td className="px-4 py-3 text-ink-soft tabular">{activeOptions.length ? `${activeOptions.length} active` : 'Single price'}</td><td className="px-4 py-3 text-ink-soft">{product.active ? 'Active' : 'Inactive'}</td><td className="px-4 py-3 text-right"><button onClick={() => startEdit(product)} className="font-semibold text-accent hover:underline">Edit</button>{product.active && <button onClick={() => handleDeactivate(product.id)} className="ml-4 text-danger hover:underline">Deactivate</button>}</td></tr>; })}
         {loading && <tr><td colSpan={5} className="px-4 py-6 text-center text-ink-soft">Loading…</td></tr>}
         {!loading && products.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-ink-soft">No products yet.</td></tr>}
       </tbody></table></div>

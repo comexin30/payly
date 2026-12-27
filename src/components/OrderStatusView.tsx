@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatEGP, formatDate } from '@/lib/format';
-import { FULFILLMENT_METHOD_LABEL, FulfillmentMethod, OrderStatus, PublicFulfillment } from '@/lib/types';
+import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType, FULFILLMENT_METHOD_LABEL, FulfillmentMethod, OrderStatus, PublicFulfillment } from '@/lib/types';
 import { FulfillmentActions } from '@/components/FulfillmentActions';
 
 export interface PublicOrderView {
@@ -11,6 +11,7 @@ export interface PublicOrderView {
   total_egp: number;
   product_variant_name?: string | null;
   unit_price_egp?: number;
+  account_type?: CustomerAccountType | null;
   payment_method: string | null;
   created_at: string;
   product: { name: string; slug: string; image_url: string | null } | null;
@@ -58,6 +59,7 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
       <dl className="mt-8 divide-y divide-line border-y border-line text-sm">
         <Row label="Subscription" value={order.product?.name ?? '—'} />
         {order.product_variant_name && <Row label="Plan" value={order.product_variant_name} />}
+        {order.account_type && <Row label="Account setup" value={CUSTOMER_ACCOUNT_TYPE_LABEL[order.account_type]} />}
         <Row label="Quantity" value={String(order.quantity)} tabular />
         <Row label="Total" value={formatEGP(order.total_egp)} tabular />
         <Row label="Payment method" value={order.payment_method ?? '—'} />

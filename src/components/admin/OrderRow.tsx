@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { whatsappHref } from '@/lib/whatsapp';
 import {
+  CUSTOMER_ACCOUNT_TYPE_LABEL,
   Fulfillment,
   FULFILLMENT_METHOD_LABEL,
   FulfillmentMethod,
@@ -194,7 +195,7 @@ export function OrderRow({
           </button>
         </td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Customer</span><span>{order.customer_name}</span></td>
-        <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Product</span><span>{order.product?.name ?? '—'}{order.product_variant_name ? <span className="mt-0.5 block text-[11px] font-medium text-accent">{order.product_variant_name}</span> : null}</span></td>
+        <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Product</span><span>{order.product?.name ?? '—'}{order.product_variant_name ? <span className="mt-0.5 block text-[11px] font-medium text-accent">{order.product_variant_name}</span> : null}{order.account_type ? <span className="mt-1 inline-flex rounded border border-accent/25 bg-accent-pale px-1.5 py-0.5 text-[10px] font-semibold text-accent-bright">{order.account_type === 'new' ? 'New account' : 'Existing account'}</span> : null}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Total</span><span>EGP {order.total_egp}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft capitalize md:table-cell md:px-4 md:py-3"><span className="text-xs normal-case text-ink-soft md:hidden">Method</span><span>{order.payment_method ?? '—'}</span></td>
         <td className="flex items-start justify-between gap-3 px-1 py-1.5 md:table-cell md:px-4 md:py-3"><span className="pt-1 text-xs text-ink-soft md:hidden">Status</span><div className="min-w-0">
@@ -220,6 +221,11 @@ export function OrderRow({
               <div>
                 <p className="text-ink-soft">Customer</p>
                 <p className="break-all text-ink">{order.customer_email} · {order.customer_whatsapp}</p>
+                {order.account_type && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent-pale px-2.5 py-1 text-xs font-semibold text-accent-bright">
+                    Account type: {CUSTOMER_ACCOUNT_TYPE_LABEL[order.account_type]}
+                  </p>
+                )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) && (
                     <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-elevated">WhatsApp customer</a>

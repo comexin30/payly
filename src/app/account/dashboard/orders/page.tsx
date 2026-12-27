@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatEGP } from '@/lib/format';
-import { OrderStatus } from '@/lib/types';
+import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType, OrderStatus } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'My orders', robots: { index: false, follow: false } };
 
@@ -14,15 +14,24 @@ interface Row {
   total_egp: number;
   created_at: string;
   product_variant_name: string | null;
+  account_type?: CustomerAccountType | null;
   product: { name: string } | null;
 }
 
 export default async function AccountOrdersPage() {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('orders')
-    .select('order_number, status, quantity, total_egp, created_at, product_variant_name, product:products(name)')
+    .select('order_number, status, quantity, total_egp, created_at, product_variant_name, account_type, product:products(name)')
     .order('created_at', { ascending: false });
+  if (error && (error as { code?: string }).code === '42703') {
+    const retry = await supabase
+      .from('orders')
+      .select('order_number, status, quantity, total_egp, created_at, product_variant_name, product:products(name)')
+      .order('created_at', { ascending: false });
+    data = retry.data ? retry.data.map((row) => ({ ...row, account_type: null })) : null;
+    error = retry.error;
+  }
   const orders = (error ? [] : (data as unknown as Row[])) ?? [];
   return (
     <div>
@@ -46,6 +55,7 @@ export default async function AccountOrdersPage() {
               <div>
                 <p className="font-semibold text-ink">{order.product?.name ?? 'Subscription'}</p>
                 {order.product_variant_name && <p className="mt-0.5 text-xs font-medium text-accent">{order.product_variant_name}</p>}
+                {order.account_type && <p className="mt-0.5 text-[11px] text-ink-soft">{CUSTOMER_ACCOUNT_TYPE_LABEL[order.account_type]}</p>}
                 <p className="mt-1 text-xs text-ink-muted tabular">
                   {order.order_number} — Qty {order.quantity} — {formatDate(order.created_at)}
                 </p>

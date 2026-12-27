@@ -4,10 +4,17 @@ import { getProductBySlug } from '@/lib/products';
 import { getSettings } from '@/lib/settings';
 import { formatEGP } from '@/lib/format';
 import { CheckoutForm } from '@/components/CheckoutForm';
+import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType } from '@/lib/types';
 
 export const metadata = { title: 'Checkout', robots: { index: false, follow: false } };
 
-export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ variant?: string; coupon?: string }> }) {
+export default async function CheckoutPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ variant?: string; coupon?: string; accountType?: string }>;
+}) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const [product, settings] = await Promise.all([getProductBySlug(slug), getSettings()]);
   if (!product) notFound();
@@ -17,6 +24,16 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   const price = selectedVariant?.price_egp ?? product.price_egp;
   const duration = selectedVariant?.duration ?? product.duration;
   const fulfillmentTime = selectedVariant?.fulfillment_time ?? product.fulfillment_time;
+
+  const fulfillmentType = product.account_fulfillment_type ?? 'both';
+  const initialAccountType: CustomerAccountType | null =
+    fulfillmentType === 'new_only'
+      ? 'new'
+      : fulfillmentType === 'existing_only'
+      ? 'existing'
+      : query.accountType === 'new' || query.accountType === 'existing'
+      ? query.accountType
+      : null;
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -59,8 +76,15 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
                 </div>
               </div>
 
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-line bg-recessed/55 px-3.5 py-2.5 text-xs">
+                <span className="text-ink-muted">Account setup</span>
+                <span className="font-semibold text-ink">
+                  {initialAccountType ? CUSTOMER_ACCOUNT_TYPE_LABEL[initialAccountType] : 'Choose in form'}
+                </span>
+              </div>
+
               {variants.length > 1 && (
-                <p className="mt-4 rounded-lg border border-line bg-recessed/50 px-3.5 py-2.5 text-xs leading-5 text-ink-soft">
+                <p className="mt-3 rounded-lg border border-line bg-recessed/50 px-3.5 py-2.5 text-xs leading-5 text-ink-soft">
                   Selected plan: <strong className="font-semibold text-ink">{selectedVariant?.name}</strong>. Return to the product page to switch plans.
                 </p>
               )}
@@ -90,7 +114,13 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
           </div>
         </aside>
 
-        <CheckoutForm product={product} selectedVariant={selectedVariant} settings={settings} initialCoupon={query.coupon} />
+        <CheckoutForm
+          product={product}
+          selectedVariant={selectedVariant}
+          settings={settings}
+          initialCoupon={query.coupon}
+          initialAccountType={initialAccountType}
+        />
       </div>
     </div>
   );

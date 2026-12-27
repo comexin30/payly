@@ -1,20 +1,13 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { getFeaturedProducts } from '@/lib/products';
+import { getActiveProducts } from '@/lib/products';
 import { getSettings } from '@/lib/settings';
 import { getRecentApprovedReviews } from '@/lib/reviews';
-import { ProductCard } from '@/components/ProductCard';
-import { formatDate, formatEGP } from '@/lib/format';
-import type { Product } from '@/lib/types';
+import { HomeCatalogSection } from '@/components/HomeCatalogSection';
+import { FaqAccordion } from '@/components/FaqAccordion';
+import { formatDate } from '@/lib/format';
+import { whatsappHref } from '@/lib/whatsapp';
 
-function startingPrice(product: Product): number {
-  const active = (product.variants ?? []).filter((variant) => variant.active);
-  return active.length > 0
-    ? Math.min(...active.map((variant) => Number(variant.price_egp)))
-    : Number(product.price_egp);
-}
-
-function CheckMark() {
+function GoldCheck() {
   return (
     <svg
       viewBox="0 0 16 16"
@@ -29,22 +22,45 @@ function CheckMark() {
   );
 }
 
+function MutedCross() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="mt-0.5 h-4 w-4 shrink-0 text-danger/85"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default async function HomePage() {
   const [products, settings, reviews] = await Promise.all([
-    getFeaturedProducts(),
+    getActiveProducts(),
     getSettings(),
     getRecentApprovedReviews(3),
   ]);
 
-  const topProducts = products.slice(0, 6);
+  const whatsappGeneralHref = whatsappHref(
+    settings.support_whatsapp,
+    'Hi Payly, I have a question before transferring.'
+  );
+  const whatsappRequestHref = whatsappHref(
+    settings.support_whatsapp,
+    "Hi Payly, I'd like to request an app subscription that isn't listed yet."
+  );
 
   return (
     <div className="pb-6">
+      {/* 1. Split Hero with Track Order Preview Mockup */}
       <section className="border-b border-line bg-gradient-to-b from-obsidian to-canvas">
         <div className="ledger-grid">
-          <div className="container-page grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14 lg:py-20">
+          <div className="container-page grid gap-12 py-12 sm:py-16 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-14 lg:py-20">
             <div className="max-w-xl animate-rise">
-              <h1 className="font-display text-[2.65rem] font-semibold leading-[1.03] tracking-[-0.03em] text-ink sm:text-[3.5rem] lg:text-[4.25rem]">
+              <h1 className="font-display text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[3.4rem] lg:text-[4.15rem]">
                 Your favorite apps, settled locally in EGP.
               </h1>
               <p className="mt-5 max-w-[52ch] text-[15px] leading-7 text-ink-soft sm:text-base">
@@ -53,7 +69,7 @@ export default async function HomePage() {
 
               <form
                 action="/services"
-                className="mt-8 flex max-w-[500px] items-center gap-2 rounded-xl border border-line-strong bg-surface p-1.5 shadow-card transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10"
+                className="mt-8 flex max-w-[500px] items-center gap-2 rounded-xl border border-line-strong bg-surface p-1.5 shadow-card transition-colors focus-within:border-accent/60"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -70,7 +86,7 @@ export default async function HomePage() {
                   name="q"
                   aria-label="Search subscriptions"
                   placeholder="Search subscriptions, apps, or plans…"
-                  className="min-w-0 flex-1 border-0 bg-transparent px-1.5 py-2 text-sm text-ink outline-none placeholder:text-ink-muted"
+                  className="search-input-clean min-w-0 flex-1 border-0 bg-transparent px-1.5 py-2 text-sm text-ink outline-none ring-0 placeholder:text-ink-muted focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none"
                 />
                 <button type="submit" className="btn-primary shrink-0 px-4 py-2 text-xs">
                   Search
@@ -95,114 +111,113 @@ export default async function HomePage() {
               </dl>
             </div>
 
-            <div className="vault-panel animate-rise-delay-1 rounded-2xl p-5 text-ink sm:p-6">
-              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
-                <div>
-                  <p className="text-xs font-medium text-accent">Live catalog</p>
-                  <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink">
-                    Featured subscriptions
-                  </h2>
-                </div>
-                <span className="rounded-md border border-accent/25 bg-accent-pale px-2.5 py-1 text-xs font-semibold text-accent-bright tabular">
-                  {products.length} {products.length === 1 ? 'app' : 'apps'}
-                </span>
+            {/* Realistic Track Order UI Preview Mockup */}
+            <div className="relative animate-rise-delay-1 lg:px-4">
+              {/* Subtle Floating App Pills */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-3 -top-4 z-10 hidden items-center gap-2 rounded-full border border-accent/25 bg-obsidian/95 px-3 py-1.5 text-[11px] font-medium text-ink shadow-card sm:flex"
+              >
+                <span className="h-2 w-2 rounded-full bg-accent" />
+                ChatGPT
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-2 top-8 z-10 hidden items-center gap-2 rounded-full border border-line-strong bg-obsidian/95 px-3 py-1.5 text-[11px] font-medium text-ink shadow-card sm:flex"
+              >
+                <span className="h-2 w-2 rounded-full bg-status-green" />
+                Spotify
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-3 left-6 z-10 hidden items-center gap-2 rounded-full border border-line-strong bg-obsidian/95 px-3 py-1.5 text-[11px] font-medium text-ink shadow-card sm:flex"
+              >
+                <span className="h-2 w-2 rounded-full bg-status-blue" />
+                Canva
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-1 -bottom-3 z-10 hidden items-center gap-2 rounded-full border border-line-strong bg-obsidian/95 px-3 py-1.5 text-[11px] font-medium text-ink shadow-card sm:flex"
+              >
+                <span className="h-2 w-2 rounded-full bg-danger" />
+                YouTube
               </div>
 
-              {topProducts.length > 0 ? (
-                <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {topProducts.map((product) => {
-                    const price = startingPrice(product);
-                    const hasVariants = (product.variants ?? []).some((variant) => variant.active);
-                    return (
-                      <Link
-                        key={product.id}
-                        href={`/services/${product.slug}`}
-                        className="group flex items-center gap-3 rounded-xl border border-line bg-surface/90 p-3 transition hover:border-accent/45 hover:bg-recessed"
-                      >
-                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F2EB] p-1.5">
-                          {product.image_url ? (
-                            <Image
-                              src={product.image_url}
-                              alt={`${product.name} logo`}
-                              width={40}
-                              height={40}
-                              className="h-full w-full object-contain"
-                            />
-                          ) : (
-                            <span className="font-display text-lg font-semibold text-[#0B0C0E]">
-                              {product.name.charAt(0)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-ink transition-colors group-hover:text-accent-bright">
-                            {product.name}
-                          </p>
-                          <p className="mt-0.5 text-xs font-medium text-accent tabular">
-                            {hasVariants ? 'From ' : ''}{formatEGP(price)}
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="mt-5 rounded-xl border border-line bg-surface p-8 text-center text-sm text-ink-soft">
-                  No subscriptions are published yet.
-                </div>
-              )}
-
-              <div className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4 text-left">
-                {[
-                  ['01', 'Pick a plan'],
-                  ['02', 'Pay in EGP'],
-                  ['03', 'Verified delivery'],
-                ].map(([num, label], index) => (
-                  <div key={num} className={index === 0 ? 'pr-3' : index === 1 ? 'px-3' : 'pl-3'}>
-                    <p className="text-[11px] font-semibold text-accent tabular">{num}</p>
-                    <p className="mt-0.5 text-xs font-medium text-ink">{label}</p>
+              <div className="vault-panel rounded-2xl p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
+                  <div>
+                    <p className="text-[11px] font-medium text-ink-muted">Order tracking preview</p>
+                    <p className="mt-1 font-display text-xl font-semibold tracking-[-0.02em] text-ink tabular">
+                      Order #PAY-2026-0418
+                    </p>
                   </div>
-                ))}
+                  <span className="shrink-0 rounded-md border border-accent/35 bg-accent px-2.5 py-1 text-[11px] font-semibold text-on-accent">
+                    Delivered
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">ChatGPT</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="rounded border border-line bg-recessed px-2 py-0.5 text-ink-soft">
+                        InstaPay
+                      </span>
+                      <span className="rounded border border-accent/25 bg-accent-pale px-2 py-0.5 text-accent-bright">
+                        New account
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-lg font-bold tracking-tight text-accent-bright tabular">
+                    EGP 300
+                  </p>
+                </div>
+
+                <ol className="mt-5 space-y-4 border-l border-accent/30 pl-5">
+                  <li className="relative">
+                    <span className="absolute -left-[25px] top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-accent ring-4 ring-obsidian" />
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="text-sm font-semibold text-ink">InstaPay transfer received</p>
+                      <span className="text-[11px] text-ink-muted tabular">14:12</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-soft">Reference submitted for EGP 300</p>
+                  </li>
+                  <li className="relative">
+                    <span className="absolute -left-[25px] top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-accent ring-4 ring-obsidian" />
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="text-sm font-semibold text-ink">Human verification</p>
+                      <span className="text-[11px] text-ink-muted tabular">14:24</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-soft">Checked manually by the Payly desk</p>
+                  </li>
+                  <li className="relative">
+                    <span className="absolute -left-[25px] top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-status-green ring-4 ring-obsidian" />
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="text-sm font-semibold text-status-green">Delivered</p>
+                      <span className="text-[11px] text-ink-muted tabular">14:29</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-soft">Subscription access sent to order page</p>
+                  </li>
+                </ol>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="container-page py-12 sm:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="section-kicker">Available now</p>
-            <h2 className="section-title mt-1.5">Popular subscriptions</h2>
-            <p className="mt-2 text-sm text-ink-soft">Featured app plans priced directly in EGP.</p>
-          </div>
-          <Link href="/services" className="text-sm font-semibold text-accent hover:text-accent-hover hover:underline">
-            View all subscriptions
-          </Link>
-        </div>
+      {/* 2. Single Unified Catalog Section with Category Filter Tabs + Request an App card */}
+      <HomeCatalogSection products={products} whatsappRequestHref={whatsappRequestHref} />
 
-        {products.length > 0 ? (
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {products.slice(0, 5).map((product) => (
-              <ProductCard key={product.id} product={product} compact />
-            ))}
-          </div>
-        ) : (
-          <div className="card mt-7 p-8 text-center text-sm text-ink-soft">
-            No subscriptions are published yet. Add products from the admin dashboard.
-          </div>
-        )}
-      </section>
-
-      <section id="how-it-works" className="container-page py-2 sm:py-4">
-        <div className="rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-10">
+      {/* 3. Single How Settlement Works 4-step section */}
+      <section id="how-it-works" className="container-page py-4 sm:py-6">
+        <div className="card p-6 sm:p-10">
           <div className="max-w-lg">
             <p className="section-kicker">How settlement works</p>
             <h2 className="section-title mt-1.5">Four steps. No card checkout.</h2>
           </div>
           <div className="mt-8 grid divide-y divide-line border-t border-line sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
             {[
-              ['01', 'Choose a subscription', 'Browse the catalog and review the full EGP price before ordering.'],
+              ['01', 'Choose a subscription', 'Browse the catalog, pick your plan and account type, and view the full EGP price.'],
               ['02', 'Pay locally', 'Transfer the exact EGP total via InstaPay or Telda. Payly never auto-charges a card.'],
               ['03', 'Submit proof', 'Enter your transfer reference and attach a payment screenshot if needed.'],
               ['04', 'Verify and fulfill', 'A person checks the payment manually, then delivers your subscription details.'],
@@ -226,65 +241,165 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 4. Comparison Block: Why Payly vs. Paying Directly */}
       <section className="container-page py-12 sm:py-16">
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="vault-panel rounded-2xl p-6 text-ink sm:p-7">
-            <p className="text-xs font-medium text-accent">Built for trust</p>
-            <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
-              Why Payly
-            </h2>
-            <ul className="mt-6 space-y-4 text-sm leading-6 text-ink-soft">
+        <div className="max-w-xl">
+          <p className="section-kicker">Side by side</p>
+          <h2 className="section-title mt-1.5">Why Payly vs. Paying Directly</h2>
+          <p className="mt-2 text-sm text-ink-soft">
+            Built for local EGP buyers who don&apos;t want foreign card declines or recurring surprise charges.
+          </p>
+        </div>
+
+        <div className="mt-7 grid gap-5 lg:grid-cols-2">
+          <div className="card p-6 sm:p-7">
+            <p className="text-xs font-semibold text-ink-muted">Traditional checkout</p>
+            <h3 className="mt-1.5 font-display text-2xl font-semibold text-ink">Paying Directly</h3>
+            <ul className="mt-5 space-y-3.5 border-t border-line pt-5 text-sm leading-6 text-ink-soft">
               <li className="flex gap-3">
-                <CheckMark />
-                <span><strong className="font-semibold text-ink">Local payment:</strong> InstaPay and Telda transfers only, settled in EGP.</span>
+                <MutedCross />
+                <span>Requires USD or international card access</span>
               </li>
               <li className="flex gap-3">
-                <CheckMark />
-                <span><strong className="font-semibold text-ink">Human verification:</strong> every submission is reviewed manually before delivery.</span>
+                <MutedCross />
+                <span>Bank FX markups and surprise auto-renewals</span>
               </li>
               <li className="flex gap-3">
-                <CheckMark />
-                <span><strong className="font-semibold text-ink">Order tracking:</strong> inspect payment review and fulfillment updates anytime.</span>
-              </li>
-              <li className="flex gap-3">
-                <CheckMark />
-                <span><strong className="font-semibold text-ink">Direct support:</strong> reach us at {settings.support_email || 'the support page'}{settings.support_whatsapp ? ' or WhatsApp' : ''}.</span>
+                <MutedCross />
+                <span>Frequent card declines on local accounts</span>
               </li>
             </ul>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="vault-panel rounded-2xl p-6 sm:p-7">
+            <p className="text-xs font-semibold text-accent">Local manual flow</p>
+            <h3 className="mt-1.5 font-display text-2xl font-semibold text-ink">Paying with Payly</h3>
+            <ul className="mt-5 space-y-3.5 border-t border-line pt-5 text-sm leading-6 text-ink-soft">
+              <li className="flex gap-3">
+                <GoldCheck />
+                <span><strong className="font-semibold text-ink">Pay in EGP</strong> via InstaPay or Telda</span>
+              </li>
+              <li className="flex gap-3">
+                <GoldCheck />
+                <span><strong className="font-semibold text-ink">Fixed EGP total</strong> with no auto-renewal</span>
+              </li>
+              <li className="flex gap-3">
+                <GoldCheck />
+                <span><strong className="font-semibold text-ink">Human-verified</strong> local transfer and live tracking</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Transparency / Fulfillment Promise (+ Verified Reviews ONLY if reviews exist) */}
+      <section className="container-page py-2 sm:py-4">
+        <div className="card p-6 sm:p-8">
+          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+            <div>
+              <p className="section-kicker">Transparency promise</p>
+              <h2 className="section-title mt-1.5">Clear timelines, real humans.</h2>
+              <p className="mt-2.5 text-sm leading-6 text-ink-soft">
+                Every transfer is checked directly by our team—no automated bots pretending a payment cleared.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-line bg-recessed/70 p-4">
+                <p className="text-xs font-medium text-ink-muted">Typical verification</p>
+                <p className="mt-2 text-sm font-semibold text-ink tabular">~15–30 mins</p>
+                <p className="mt-1 text-xs text-ink-soft">during working hours</p>
+              </div>
+              <div className="rounded-xl border border-line bg-recessed/70 p-4">
+                <p className="text-xs font-medium text-ink-muted">Working hours</p>
+                <p className="mt-2 text-sm font-semibold text-ink tabular">12 PM – 12 AM</p>
+                <p className="mt-1 text-xs text-ink-soft">Cairo time, daily</p>
+              </div>
+              <div className="rounded-xl border border-accent/25 bg-accent-pale/55 p-4">
+                <p className="text-xs font-medium text-accent">Direct support</p>
+                <p className="mt-2 text-sm font-semibold text-ink">Need help?</p>
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <Link href="/support" className="font-semibold text-accent-bright hover:underline">
+                    Support page
+                  </Link>
+                  {whatsappGeneralHref && (
+                    <a
+                      href={whatsappGeneralHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-accent-bright hover:underline"
+                    >
+                      WhatsApp
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {reviews.length > 0 && (
+          <div className="mt-10">
             <div>
               <p className="section-kicker">Verified orders</p>
               <h2 className="section-title mt-1.5">Customer reviews</h2>
-              <p className="mt-2 text-sm text-ink-soft">Reviews can only be submitted after an order is fulfilled.</p>
+              <p className="mt-2 text-sm text-ink-soft">Only fulfilled Payly orders can submit a review.</p>
             </div>
-            {reviews.length > 0 ? (
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {reviews.map((review) => (
-                  <article key={review.id} className="card flex h-full flex-col p-5">
-                    <p className="tracking-[0.14em] text-gold" aria-label={`${review.rating} out of 5 stars`}>
-                      <span aria-hidden="true">
-                        {'★'.repeat(review.rating)}
-                        <span className="text-line">{'★'.repeat(5 - review.rating)}</span>
-                      </span>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((review) => (
+                <article key={review.id} className="card flex h-full flex-col p-5">
+                  <p className="tracking-[0.14em] text-gold" aria-label={`${review.rating} out of 5 stars`}>
+                    <span aria-hidden="true">
+                      {'★'.repeat(review.rating)}
+                      <span className="text-line">{'★'.repeat(5 - review.rating)}</span>
+                    </span>
+                  </p>
+                  {review.title && <p className="mt-3 text-sm font-semibold text-ink">{review.title}</p>}
+                  <p className="mt-2 line-clamp-4 flex-1 text-sm leading-6 text-ink-soft">{review.comment}</p>
+                  <div className="mt-4 border-t border-line pt-3">
+                    <p className="text-xs font-semibold text-ink">{review.customer_name}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-muted tabular">
+                      {review.product_name ? `${review.product_name}, ` : ''}{formatDate(review.created_at)}
                     </p>
-                    {review.title && <p className="mt-3 text-sm font-semibold text-ink">{review.title}</p>}
-                    <p className="mt-2 line-clamp-4 flex-1 text-sm leading-6 text-ink-soft">{review.comment}</p>
-                    <div className="mt-4 border-t border-line pt-3">
-                      <p className="text-xs font-semibold text-ink">{review.customer_name}</p>
-                      <p className="mt-0.5 text-[11px] text-ink-muted tabular">
-                        {review.product_name ? `${review.product_name}, ` : ''}{formatDate(review.created_at)}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 6. Interactive FAQ Accordion */}
+      <FaqAccordion />
+
+      {/* 7. Pre-Footer CTA Banner */}
+      <section className="container-page pt-2 pb-4">
+        <div className="vault-panel flex flex-col items-start justify-between gap-6 rounded-2xl p-7 sm:p-10 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
+              Have a question before transferring?
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
+              Ask our team about plans, account setup, or availability during working hours (12 PM – 12 AM Cairo time).
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {whatsappGeneralHref ? (
+              <a
+                href={whatsappGeneralHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+              >
+                Message us on WhatsApp
+              </a>
             ) : (
-              <div className="card mt-6 p-6 text-sm text-ink-soft">
-                No verified reviews have been published yet.
-              </div>
+              <Link href="/support" className="btn-primary">
+                Message support
+              </Link>
             )}
+            <Link href="/services" className="btn-secondary">
+              Browse all plans
+            </Link>
           </div>
         </div>
       </section>

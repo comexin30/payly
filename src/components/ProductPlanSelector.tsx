@@ -1,9 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { Product } from '@/lib/types';
+import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType, Product } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
 
 function splitItems(value: string) {
@@ -11,12 +11,19 @@ function splitItems(value: string) {
 }
 
 export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { product: Product; reviewAverage: number; reviewCount: number }) {
+  const router = useRouter();
   const variants = useMemo(
     () => (product.variants ?? []).filter((variant) => variant.active).sort((a, b) => a.display_position - b.display_position || a.price_egp - b.price_egp),
     [product.variants]
   );
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? '');
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0] ?? null;
+
+  const fulfillmentType = product.account_fulfillment_type ?? 'both';
+  const [accountType, setAccountType] = useState<CustomerAccountType | ''>(
+    fulfillmentType === 'new_only' ? 'new' : fulfillmentType === 'existing_only' ? 'existing' : ''
+  );
+  const [accountError, setAccountError] = useState(false);
 
   const details = selected ? {
     planName: selected.name,
@@ -39,7 +46,18 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
   };
 
   const included = details.whatYouReceive ? splitItems(details.whatYouReceive) : ['Subscription fulfillment after manual payment verification'];
-  const checkoutHref = selected ? `/checkout/${product.slug}?variant=${encodeURIComponent(selected.id)}` : `/checkout/${product.slug}`;
+
+  function handleContinueToCheckout() {
+    if (!accountType) {
+      setAccountError(true);
+      document.getElementById('account-setup-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const params = new URLSearchParams();
+    if (selected) params.set('variant', selected.id);
+    params.set('accountType', accountType);
+    router.push(`/checkout/${product.slug}?${params.toString()}`);
+  }
 
   return (
     <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -106,6 +124,101 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
           </div>
         )}
 
+        {/* Account setup selection */}
+        <div
+          id="account-setup-section"
+          className={`mt-5 rounded-xl border p-4 sm:p-5 transition ${
+            accountError ? 'border-danger/60 bg-danger-bg/60' : 'border-line-strong bg-recessed/50'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">Account setup</h2>
+              <p className="mt-0.5 text-xs text-ink-soft">
+                {fulfillmentType === 'both'
+                  ? 'Choose how you want this subscription delivered.'
+                  : 'Delivery mode is pre-selected for this product.'}
+              </p>
+            </div>
+            {fulfillmentType === 'both' && (
+              <span className="text-[11px] font-medium text-accent">Required</span>
+            )}
+          </div>
+
+          {fulfillmentType === 'both' ? (
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Account setup">
+              {(
+                [
+                  {
+                    value: 'new' as const,
+                    label: 'New account',
+                    desc: 'Ready-to-use subscription account delivered to you.',
+                  },
+                  {
+                    value: 'existing' as const,
+                    label: 'Activate on my current account',
+                    desc: 'Applied directly to your own existing account.',
+                  },
+                ]
+              ).map((option) => {
+                const active = accountType === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                      active
+                        ? 'border-accent bg-accent-pale text-accent-bright shadow-[0_0_0_1px_rgb(var(--accent)/0.3)]'
+                        : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="product-account-type"
+                      value={option.value}
+                      checked={active}
+                      onChange={() => {
+                        setAccountType(option.value);
+                        setAccountError(false);
+                      }}
+                      className="mt-1 h-4 w-4 shrink-0 accent-accent"
+                    />
+                    <span>
+                      <span className={`block text-sm font-semibold ${active ? 'text-accent-bright' : 'text-ink'}`}>
+                        {option.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-5 text-ink-soft">
+                        {option.desc}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-accent/35 bg-accent-pale p-3.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">
+                ✓
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-accent-bright">
+                  {fulfillmentType === 'new_only' ? 'New account' : 'Activate on my current account'}
+                </p>
+                <p className="text-xs text-ink-soft">
+                  {fulfillmentType === 'new_only'
+                    ? 'Delivered as a dedicated new subscription account.'
+                    : 'Activated directly on your existing account.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {accountError && (
+            <p role="alert" className="field-error-text mt-2.5">
+              Please choose either New account or Activate on my current account before continuing.
+            </p>
+          )}
+        </div>
+
         <div key={selected?.id ?? 'single'} className="animate-plan-change">
           {variants.length > 0 && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -166,12 +279,18 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
             {details.planName}
           </p>
           <p className="mt-1 text-sm text-ink-soft">{details.duration}</p>
-          <p className="mt-5 text-4xl font-bold tracking-tight text-accent-bright tabular">{formatEGP(details.price)}</p>
+          <p className="mt-3 text-xs font-medium text-ink-soft">
+            Account:{' '}
+            <span className={accountType ? 'font-semibold text-ink' : 'text-ink-muted'}>
+              {accountType ? CUSTOMER_ACCOUNT_TYPE_LABEL[accountType] : 'Select above'}
+            </span>
+          </p>
+          <p className="mt-4 text-4xl font-bold tracking-tight text-accent-bright tabular">{formatEGP(details.price)}</p>
         </div>
         <div className="p-6">
-          <Link href={checkoutHref} className="btn-primary w-full py-3">
+          <button type="button" onClick={handleContinueToCheckout} className="btn-primary w-full py-3">
             Continue to checkout
-          </Link>
+          </button>
           <ul className="mt-5 space-y-2.5 border-t border-line pt-5 text-xs text-ink-soft">
             <li className="flex gap-2.5">
               <span className="font-semibold text-accent" aria-hidden="true">✓</span>
@@ -198,9 +317,9 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
             <p className="truncate text-[11px] font-medium text-ink-soft">{details.planName}</p>
             <p className="text-lg font-bold leading-tight text-ink tabular">{formatEGP(details.price)}</p>
           </div>
-          <Link href={checkoutHref} className="btn-primary shrink-0 px-5 py-2.5 text-xs">
+          <button type="button" onClick={handleContinueToCheckout} className="btn-primary shrink-0 px-5 py-2.5 text-xs">
             Continue
-          </Link>
+          </button>
         </div>
       </div>
     </div>

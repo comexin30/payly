@@ -21,6 +21,20 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 
 export type PaymentMethod = 'instapay' | 'telda';
 
+export type AccountFulfillmentType = 'both' | 'new_only' | 'existing_only';
+export type CustomerAccountType = 'new' | 'existing';
+
+export const ACCOUNT_FULFILLMENT_TYPE_LABEL: Record<AccountFulfillmentType, string> = {
+  both: 'Both (customer chooses)',
+  new_only: 'New account only',
+  existing_only: 'Existing account only',
+};
+
+export const CUSTOMER_ACCOUNT_TYPE_LABEL: Record<CustomerAccountType, string> = {
+  new: 'New account',
+  existing: 'Activate on existing account',
+};
+
 export type ProductCategory =
   | 'AI & Productivity'
   | 'Entertainment'
@@ -72,6 +86,8 @@ export interface Product {
   // and by a database trigger (see 0007_products_settings.sql), never
   // trusted from the client.
   max_quantity: number;
+  // Controls whether the customer chooses New account, Existing account, or both.
+  account_fulfillment_type: AccountFulfillmentType;
   // Lower sorts first. Lets admins control storefront ordering explicitly
   // instead of relying on featured + created_at.
   display_position: number;
@@ -87,6 +103,7 @@ export interface Order {
   product_variant_id?: string | null;
   product_variant_name?: string | null;
   unit_price_egp?: number;
+  account_type?: CustomerAccountType | null;
   customer_name: string;
   customer_email: string;
   customer_whatsapp: string;

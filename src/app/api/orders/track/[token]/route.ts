@@ -24,13 +24,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   }
 
   const supabase = createAdminClient();
-  const { data: order, error } = await supabase
+  let { data: order, error } = await supabase
     .from('orders')
     .select(
-      'order_number, status, quantity, total_egp, payment_method, created_at, product_variant_name, unit_price_egp, product:products(name, slug, image_url), order_status_history(status, created_at, note), fulfillments(method, delivery_details, customer_instructions, fulfilled_at)'
+      'order_number, status, quantity, total_egp, payment_method, account_type, created_at, product_variant_name, unit_price_egp, product:products(name, slug, image_url), order_status_history(status, created_at, note), fulfillments(method, delivery_details, customer_instructions, fulfilled_at)'
     )
     .eq('guest_token', resolvedParams.token)
     .maybeSingle();
+
+  if (error && (error as { code?: string }).code === '42703') {
+    const retry = await supabase
+      .from('orders')
+      .select(
+        'order_number, status, quantity, total_egp, payment_method, created_at, product_variant_name, unit_price_egp, product:products(name, slug, image_url), order_status_history(status, created_at, note), fulfillments(method, delivery_details, customer_instructions, fulfilled_at)'
+      )
+      .eq('guest_token', resolvedParams.token)
+      .maybeSingle();
+    order = retry.data ? { ...retry.data, account_type: null } : null;
+    error = retry.error;
+  }
 
   if (error || !order) {
     return NextResponse.json({ error: 'Order not found for this tracking link.' }, { status: 404 });

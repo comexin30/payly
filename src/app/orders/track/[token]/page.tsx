@@ -23,13 +23,24 @@ async function getOrderByToken(token: string) {
   if (!rl.allowed) return { order: null, rateLimited: true };
 
   const supabase = createAdminClient();
-  const { data } = await supabase
+  let { data, error } = await supabase
     .from('orders')
     .select(
-      'order_number, status, quantity, total_egp, payment_method, created_at, product_variant_name, unit_price_egp, product:products(name, slug, image_url), order_status_history(status, created_at, note), fulfillments(method, delivery_details, customer_instructions, fulfilled_at)'
+      'order_number, status, quantity, total_egp, payment_method, account_type, created_at, product_variant_name, unit_price_egp, product:products(name, slug, image_url), order_status_history(status, created_at, note), fulfillments(method, delivery_details, customer_instructions, fulfilled_at)'
     )
     .eq('guest_token', token)
     .maybeSingle();
+  if (error && (error as { code?: string }).code === '42703') {
+    const retry = await supabase
+      .from('orders')
+      .select(
+        'order_number, status, quantity, total_egp, payment_method, created_at, product_variant_name, unit_price_egp, product:products(name, slug, image_url), order_status_history(status, created_at, note), fulfillments(method, delivery_details, customer_instructions, fulfilled_at)'
+      )
+      .eq('guest_token', token)
+      .maybeSingle();
+    data = retry.data ? { ...retry.data, account_type: null } : null;
+    error = retry.error;
+  }
   return { order: data as PublicOrderView | null, rateLimited: false };
 }
 

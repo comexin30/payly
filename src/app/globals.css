@@ -270,6 +270,12 @@ body {
   }
 }
 
+.search-input-clean:focus,
+.search-input-clean:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;

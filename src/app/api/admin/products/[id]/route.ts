@@ -43,6 +43,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     what_you_receive: partial.data.what_you_receive ?? existing.what_you_receive,
     conditions: partial.data.conditions !== undefined ? partial.data.conditions : existing.conditions,
     max_quantity: partial.data.max_quantity ?? existing.max_quantity,
+    account_fulfillment_type: partial.data.account_fulfillment_type ?? existing.account_fulfillment_type ?? 'both',
     display_position: partial.data.display_position ?? existing.display_position,
     variants: partial.data.variants ?? (existing.variants ?? []).map((variant: Record<string, unknown>) => ({
       id: variant.id,

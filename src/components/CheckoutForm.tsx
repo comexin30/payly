@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
+import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType, Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
 import { trackEvent } from '@/lib/analyticsClient';
 
@@ -12,6 +12,7 @@ type CheckoutField =
   | 'customer_email'
   | 'customer_whatsapp'
   | 'quantity'
+  | 'account_type'
   | 'payment_method'
   | 'coupon_code'
   | 'referral_code'
@@ -31,11 +32,13 @@ export function CheckoutForm({
   selectedVariant,
   settings,
   initialCoupon,
+  initialAccountType,
 }: {
   product: Product;
   selectedVariant?: ProductVariant | null;
   settings: SiteSettings;
   initialCoupon?: string;
+  initialAccountType?: CustomerAccountType | null;
 }) {
   const router = useRouter();
   const startedRef = useRef(false);
@@ -62,11 +65,19 @@ export function CheckoutForm({
       : settings.telda_enabled && Boolean(settings.telda_username.trim())
   );
 
+  const fulfillmentType = product.account_fulfillment_type ?? 'both';
   const [form, setForm] = useState({
     customer_name: '',
     customer_email: '',
     customer_whatsapp: '',
     quantity: 1,
+    account_type: (
+      fulfillmentType === 'new_only'
+        ? 'new'
+        : fulfillmentType === 'existing_only'
+        ? 'existing'
+        : initialAccountType ?? ''
+    ) as CustomerAccountType | '',
     payment_method: (enabledMethods[0] ?? 'instapay') as PaymentMethod,
   });
 
@@ -129,6 +140,10 @@ export function CheckoutForm({
     if (!Number.isInteger(form.quantity) || form.quantity < 1) errors.quantity = 'Quantity must be a whole number of at least 1.';
     else if (form.quantity > product.max_quantity) errors.quantity = `You can order at most ${product.max_quantity}.`;
 
+    if (!form.account_type) {
+      errors.account_type = 'Choose New account or Activate on my current account.';
+    }
+
     if (!enabledMethods.includes(form.payment_method as 'instapay' | 'telda')) {
       errors.payment_method = 'Choose an available payment method.';
     }
@@ -142,7 +157,7 @@ export function CheckoutForm({
     const fields = data.issues?.fieldErrors;
     if (!fields) return {};
     const allowed = new Set<CheckoutField>([
-      'customer_name', 'customer_email', 'customer_whatsapp', 'quantity', 'payment_method', 'coupon_code', 'referral_code', 'terms_accepted',
+      'customer_name', 'customer_email', 'customer_whatsapp', 'quantity', 'account_type', 'payment_method', 'coupon_code', 'referral_code', 'terms_accepted',
     ]);
     const next: FieldErrors = {};
     Object.entries(fields).forEach(([key, messages]) => {
@@ -213,6 +228,7 @@ export function CheckoutForm({
           customer_whatsapp: form.customer_whatsapp.trim(),
           product_slug: product.slug,
           product_variant_id: selectedVariant?.id,
+          account_type: form.account_type || undefined,
           coupon_code: appliedCoupon?.code || couponCode.trim() || undefined,
           referral_code: referralCode.trim() || undefined,
           terms_accepted: termsAccepted,
@@ -269,6 +285,11 @@ export function CheckoutForm({
               <p className="text-xs font-medium text-accent">Order ready for payment</p>
               <p className="mt-1 font-semibold text-ink tabular">{orderNumber}</p>
               {selectedVariant && <p className="mt-0.5 text-xs font-medium text-ink-soft">{product.name} · {selectedVariant.name}</p>}
+              {form.account_type && (
+                <p className="mt-0.5 text-xs text-accent">
+                  Account: {CUSTOMER_ACCOUNT_TYPE_LABEL[form.account_type]}
+                </p>
+              )}
             </div>
             <span className="shrink-0 rounded-md border border-accent/25 bg-accent-pale px-2.5 py-1 text-[11px] font-semibold text-accent-ink">Manual verification</span>
           </div>
@@ -351,6 +372,11 @@ export function CheckoutForm({
             <p className="text-xs font-medium text-accent">Your details</p>
             <p className="mt-1 text-lg font-semibold text-ink">{product.name}</p>
             {selectedVariant && <p className="mt-0.5 text-xs font-medium text-ink-soft">{selectedVariant.name}</p>}
+            {form.account_type && (
+              <p className="mt-0.5 text-xs font-medium text-accent">
+                {CUSTOMER_ACCOUNT_TYPE_LABEL[form.account_type]}
+              </p>
+            )}
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold tracking-tight text-ink tabular">{formatEGP(total)}</p>
@@ -473,6 +499,45 @@ export function CheckoutForm({
               aria-describedby={fieldErrors.referral_code ? 'referral_code-error' : undefined}
             />
           </Field>
+
+          <fieldset data-checkout-field="account_type" aria-describedby={fieldErrors.account_type ? 'account_type-error' : undefined}>
+            <legend className="text-sm font-medium text-ink">
+              Account setup {fulfillmentType === 'both' && <span className="text-danger" aria-hidden="true">*</span>}
+            </legend>
+            {fulfillmentType === 'both' ? (
+              <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+                {([
+                  { value: 'new' as const, label: 'New account' },
+                  { value: 'existing' as const, label: 'Activate on my current account' },
+                ]).map((opt) => {
+                  const selected = form.account_type === opt.value;
+                  return (
+                    <label key={opt.value} className={`payment-option min-w-0 ${selected ? 'payment-option-selected' : ''}`}>
+                      <input
+                        type="radio"
+                        name="account_type"
+                        value={opt.value}
+                        checked={selected}
+                        onChange={() => {
+                          setForm({ ...form, account_type: opt.value });
+                          clearFieldError('account_type');
+                        }}
+                        className="sr-only"
+                      />
+                      <span className="text-xs sm:text-sm">{opt.label}</span>
+                      {selected && <span className="ml-auto shrink-0 text-accent" aria-hidden="true">✓</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-accent/35 bg-accent-pale px-4 py-3 text-sm font-semibold text-accent-bright">
+                <span aria-hidden="true">✓</span>
+                <span>{fulfillmentType === 'new_only' ? 'New account' : 'Activate on my current account'}</span>
+              </div>
+            )}
+            {fieldErrors.account_type && <p id="account_type-error" role="alert" className="field-error-text">{fieldErrors.account_type}</p>}
+          </fieldset>
 
           <fieldset data-checkout-field="payment_method" aria-describedby={fieldErrors.payment_method ? 'payment_method-error' : undefined}>
             <legend className="text-sm font-medium text-ink">Payment method <span className="text-danger" aria-hidden="true">*</span></legend>

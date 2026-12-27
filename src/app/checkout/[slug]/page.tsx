@@ -7,7 +7,7 @@ import { CheckoutForm } from '@/components/CheckoutForm';
 
 export const metadata = { title: 'Checkout', robots: { index: false, follow: false } };
 
-export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ variant?: string }> }) {
+export default async function CheckoutPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ variant?: string; coupon?: string }> }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const [product, settings] = await Promise.all([getProductBySlug(slug), getSettings()]);
   if (!product) notFound();
@@ -43,7 +43,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
             <div className="p-6">
               <div className="flex items-center gap-4">
                 <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-purple-pale to-[#eef7ff] ring-1 ring-purple/10">
-                  {product.image_url ? <Image src={product.image_url} alt={product.name} fill className="object-contain p-2.5" /> : <span className="text-2xl font-extrabold text-purple">{product.name.charAt(0)}</span>}
+                  {product.image_url ? <Image src={product.image_url} alt={product.name} fill sizes="64px" className="object-contain p-2.5" /> : <span className="text-2xl font-extrabold text-purple">{product.name.charAt(0)}</span>}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-base font-extrabold text-ink">{product.name}</p>
@@ -67,7 +67,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
           </div>
         </aside>
 
-        <CheckoutForm product={product} selectedVariant={selectedVariant} settings={settings} />
+        <CheckoutForm product={product} selectedVariant={selectedVariant} settings={settings} initialCoupon={query.coupon} />
       </div>
     </div>
   );

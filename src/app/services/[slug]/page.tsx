@@ -46,7 +46,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   };
 
   return (
-    <div className="container-page py-8 sm:py-10">
+    <div className="container-page pb-24 pt-8 sm:pt-10 lg:pb-10">
       <ProductViewTracker productId={product.id} slug={product.slug} />
       <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <Link href="/services" className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-semibold text-ink-soft shadow-sm transition hover:text-purple">← Back to subscriptions</Link>

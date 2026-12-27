@@ -6,6 +6,9 @@ import { formatEGP } from '@/lib/format';
 export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
   const activeOptions = (product.variants ?? []).filter((variant) => variant.active);
   const hasOptions = activeOptions.length > 0;
+  const displayPrice = hasOptions
+    ? Math.min(...activeOptions.map((variant) => Number(variant.price_egp)))
+    : Number(product.price_egp);
 
   return (
     <Link
@@ -19,6 +22,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
             src={product.image_url}
             alt={product.name}
             fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-contain p-5 transition duration-300 ease-out group-hover:scale-[1.06]"
           />
         ) : (
@@ -46,7 +50,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
 
         <div className="mt-5 rounded-2xl border border-purple/10 bg-[linear-gradient(135deg,rgba(240,236,255,.75),rgba(255,255,255,.92),rgba(237,248,255,.9))] px-4 py-3 text-center">
           <p className="text-[10px] uppercase tracking-[0.18em] text-ink-soft">{hasOptions ? `${activeOptions.length} subscription ${activeOptions.length === 1 ? 'option' : 'options'}` : product.duration}</p>
-          <p className="mt-1 text-[1.3rem] font-extrabold tracking-tight text-ink">{hasOptions && 'From '}{formatEGP(product.price_egp)}</p>
+          <p className="mt-1 text-[1.3rem] font-extrabold tracking-tight text-ink">{hasOptions && 'From '}{formatEGP(displayPrice)}</p>
         </div>
 
         <div className="mt-4 flex items-center justify-center gap-4 text-[10px] font-semibold text-ink-soft">

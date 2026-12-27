@@ -3,6 +3,8 @@ import { Cormorant_Garamond, Manrope } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { PromoBanner } from '@/components/PromoBanner';
+import { getActivePublicPromo } from '@/lib/coupons';
 import { getSettings } from '@/lib/settings';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 import { Suspense } from 'react';
@@ -75,7 +77,7 @@ function OrganizationJsonLd({ settings, nonce }: { settings: Awaited<ReturnType<
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [settings, headerStore] = await Promise.all([getSettings(), headers()]);
+  const [settings, promo, headerStore] = await Promise.all([getSettings(), getActivePublicPromo(), headers()]);
   const nonce = headerStore.get('x-nonce') ?? undefined;
 
   return (
@@ -89,6 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="pointer-events-none absolute -left-28 top-40 -z-10 h-72 w-72 rounded-full bg-[#b89aff]/[0.18] blur-3xl" />
           <div className="pointer-events-none absolute right-[-90px] top-28 -z-10 h-80 w-80 rounded-full bg-[#87d8ff]/[0.15] blur-3xl" />
           <div className="pointer-events-none absolute bottom-10 left-1/3 -z-10 h-72 w-72 rounded-full bg-[#ffc4e6]/[0.12] blur-3xl" />
+          {promo && <PromoBanner promo={promo} />}
           <Navbar brandName={settings.brand_name} />
           <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>
           <Footer settings={settings} />

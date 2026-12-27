@@ -26,9 +26,10 @@ function UserIcon() {
 }
 
 export function Navbar({ brandName }: { brandName: string }) {
-  const [open, setOpen] = useState(false);
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const pathname = usePathname();
+  const open = openForPath === pathname;
   const router = useRouter();
   const menuId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -57,10 +58,10 @@ export function Navbar({ brandName }: { brandName: string }) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); }
+      if (e.key === 'Escape') { setOpenForPath(null); buttonRef.current?.focus(); }
     };
     const onPointerDown = (e: PointerEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node) && e.target !== buttonRef.current) setOpen(false);
+      if (panelRef.current && !panelRef.current.contains(e.target as Node) && e.target !== buttonRef.current) setOpenForPath(null);
     };
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown);
@@ -117,15 +118,15 @@ export function Navbar({ brandName }: { brandName: string }) {
               </>
             )}
 
-            <button ref={buttonRef} type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] sm:hidden" aria-expanded={open} aria-controls={menuId} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((v) => !v)}>
+            <button ref={buttonRef} type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] sm:hidden" aria-expanded={open} aria-controls={menuId} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpenForPath((v) => (v === pathname ? null : pathname))}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">{open ? <path d="M6 6l12 12M18 6 6 18"/> : <path d="M4 7h16M4 12h16M4 17h16"/>}</svg>
             </button>
           </div>
         </div>
 
         {open && (
-          <div id={menuId} ref={panelRef} className="border-t border-white/10 bg-[#35158f]/95 sm:hidden">
-            <nav className="container-page flex flex-col py-3 text-sm">
+          <div id={menuId} ref={panelRef} className="overflow-hidden rounded-b-[24px] border-t border-white/10 bg-[#35158f]/95 sm:hidden">
+            <nav aria-label="Mobile" className="container-page flex flex-col py-3 text-sm">
               {LINKS.map((link) => {
                 const active = pathname === link.href;
                 return (
@@ -133,21 +134,30 @@ export function Navbar({ brandName }: { brandName: string }) {
                     key={link.href}
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => setOpen(false)}
+                    onClick={() => setOpenForPath(null)}
                     className={`rounded-xl px-3 py-3 ${active ? 'bg-white/[0.12] font-bold text-white' : 'text-white/[0.85]'}`}
                   >
                     {link.label}
                   </Link>
                 );
               })}
+              <Link
+                href="/orders"
+                aria-current={pathname === '/orders' ? 'page' : undefined}
+                onClick={() => setOpenForPath(null)}
+                className={`flex items-center gap-2 rounded-xl px-3 py-3 ${pathname === '/orders' ? 'bg-white/[0.12] font-bold text-white' : 'text-white/[0.85]'}`}
+              >
+                <SearchIcon />
+                Track an order
+              </Link>
               {userEmail ? (
-                <Link href="/account/dashboard" onClick={() => setOpen(false)} className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 font-bold text-[#4b20bb]">
+                <Link href="/account/dashboard" onClick={() => setOpenForPath(null)} className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 font-bold text-[#4b20bb]">
                   <UserIcon /> Dashboard
                 </Link>
               ) : (
                 <>
-                  <Link href="/account/login" onClick={() => setOpen(false)} className="mt-3 rounded-xl bg-white/10 px-4 py-3 text-center">Login</Link>
-                  <Link href="/account/signup" onClick={() => setOpen(false)} className="mt-2 rounded-xl bg-white px-4 py-3 text-center font-bold text-[#4b20bb]">Sign Up</Link>
+                  <Link href="/account/login" onClick={() => setOpenForPath(null)} className="mt-3 rounded-xl bg-white/10 px-4 py-3 text-center">Login</Link>
+                  <Link href="/account/signup" onClick={() => setOpenForPath(null)} className="mt-2 rounded-xl bg-white px-4 py-3 text-center font-bold text-[#4b20bb]">Sign Up</Link>
                 </>
               )}
             </nav>

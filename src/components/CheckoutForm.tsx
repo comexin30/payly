@@ -20,8 +20,22 @@ type FieldErrors = Partial<Record<CheckoutField, string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WHATSAPP_PATTERN = /^\d{6,15}$/;
+const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  instapay: 'InstaPay',
+  telda: 'Telda',
+};
 
-export function CheckoutForm({ product, selectedVariant, settings }: { product: Product; selectedVariant?: ProductVariant | null; settings: SiteSettings }) {
+export function CheckoutForm({
+  product,
+  selectedVariant,
+  settings,
+  initialCoupon,
+}: {
+  product: Product;
+  selectedVariant?: ProductVariant | null;
+  settings: SiteSettings;
+  initialCoupon?: string;
+}) {
   const router = useRouter();
   const startedRef = useRef(false);
   const [step, setStep] = useState<'details' | 'pay'>('details');
@@ -33,7 +47,8 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
   const [orderToken, setOrderToken] = useState<string | null>(null);
   const [orderPaymentRecipient, setOrderPaymentRecipient] = useState<string | null>(null);
   const [orderPaymentLink, setOrderPaymentLink] = useState<string | null>(null);
-  const [couponCode, setCouponCode] = useState('');
+  const [copiedKey, setCopiedKey] = useState<'amount' | 'recipient' | null>(null);
+  const [couponCode, setCouponCode] = useState(() => (initialCoupon ?? '').trim().toUpperCase().slice(0, 60));
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; total: number } | null>(null);
   const [couponMessage, setCouponMessage] = useState<string | null>(null);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
@@ -57,6 +72,16 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
   const unitPrice = selectedVariant?.price_egp ?? product.price_egp;
   const subtotal = unitPrice * form.quantity;
   const total = appliedCoupon?.total ?? subtotal;
+
+  async function copyValue(key: 'amount' | 'recipient', value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? null : current)), 1800);
+    } catch {
+      // Clipboard unavailable — values remain selectable text.
+    }
+  }
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -214,6 +239,13 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
 
       setOrderNumber(data.order_number);
       setOrderTotal(Number(data.total_egp));
+      if (data.coupon_code && Number(data.discount_egp) > 0) {
+        setAppliedCoupon({
+          code: String(data.coupon_code),
+          discount: Number(data.discount_egp),
+          total: Number(data.total_egp),
+        });
+      }
       setOrderToken(String(data.guest_token || '').trim());
       setOrderPaymentRecipient(String(data.payment_recipient || '').trim());
       setOrderPaymentLink(data.payment_link ? String(data.payment_link).trim() : null);
@@ -237,20 +269,38 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
               <p className="mt-1 font-bold text-ink">{orderNumber}</p>
               {selectedVariant && <p className="mt-1 text-xs font-semibold text-purple">{product.name} · {selectedVariant.name}</p>}
             </div>
-            <span className="rounded-full border border-emerald/15 bg-emerald-light px-3 py-1 text-[10px] font-bold text-emerald-dark">Manual verification</span>
+            <span className="shrink-0 rounded-full border border-emerald/15 bg-emerald-light px-3 py-1 text-[10px] font-bold text-emerald-dark">Manual verification</span>
           </div>
         </div>
 
         <div className="p-6">
           <p className="text-xs text-ink-soft">Amount to send</p>
-          <p className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{formatEGP(payableTotal)}</p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-3xl font-extrabold tracking-tight text-ink">{formatEGP(payableTotal)}</p>
+            <button
+              type="button"
+              onClick={() => copyValue('amount', String(payableTotal))}
+              className="btn-secondary shrink-0 px-3.5 py-2 text-xs"
+            >
+              {copiedKey === 'amount' ? 'Copied ✓' : 'Copy amount'}
+            </button>
+          </div>
           {appliedCoupon && <p className="mt-1 text-xs font-semibold text-emerald-dark">You saved {formatEGP(appliedCoupon.discount)} with {appliedCoupon.code}.</p>}
 
           {form.payment_method === 'instapay' ? (
             <div className="mt-6 space-y-4">
               <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink">{formatEGP(payableTotal)}</strong> via InstaPay to:</p>
-              <div className="rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-4 font-semibold text-ink shadow-sm">
-                {orderPaymentRecipient || 'Recipient unavailable — contact support'}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-3.5 font-semibold text-ink shadow-sm">
+                <span className="min-w-0 break-all">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</span>
+                {orderPaymentRecipient && (
+                  <button
+                    type="button"
+                    onClick={() => copyValue('recipient', orderPaymentRecipient)}
+                    className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                  >
+                    {copiedKey === 'recipient' ? 'Copied ✓' : 'Copy'}
+                  </button>
+                )}
               </div>
               {orderPaymentLink && (
                 <a href={orderPaymentLink} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
@@ -261,7 +311,18 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
           ) : (
             <div className="mt-6 space-y-4">
               <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink">{formatEGP(payableTotal)}</strong> via Telda to:</p>
-              <div className="rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-4 font-semibold text-ink shadow-sm">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-purple/15 bg-gradient-to-r from-purple-pale/70 to-white px-4 py-3.5 font-semibold text-ink shadow-sm">
+                <span className="min-w-0 break-all">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</span>
+                {orderPaymentRecipient && (
+                  <button
+                    type="button"
+                    onClick={() => copyValue('recipient', orderPaymentRecipient)}
+                    className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                  >
+                    {copiedKey === 'recipient' ? 'Copied ✓' : 'Copy'}
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -386,7 +447,7 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
                 value={couponCode}
                 onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setAppliedCoupon(null); setCouponMessage(null); clearFieldError('coupon_code'); }}
                 className={`input ${fieldErrors.coupon_code || (couponMessage && !appliedCoupon) ? 'input-error' : ''}`}
-                placeholder="SAVE10"
+                placeholder="Enter coupon code"
                 aria-invalid={Boolean(fieldErrors.coupon_code || (couponMessage && !appliedCoupon))}
                 aria-describedby={fieldErrors.coupon_code ? 'coupon_code-error' : undefined}
               />
@@ -418,11 +479,11 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
             {enabledMethods.length === 0 ? (
               <p role="alert" className="mt-2 rounded-xl border border-danger/20 bg-red-50 p-3 text-sm font-medium text-danger">No payment methods are currently available. Please contact support.</p>
             ) : (
-              <div className="mt-2 grid grid-cols-2 gap-3">
+              <div className="mt-2 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {enabledMethods.map((method) => {
                   const selected = form.payment_method === method;
                   return (
-                    <label key={method} className={`payment-option ${selected ? 'payment-option-selected' : ''}`}>
+                    <label key={method} className={`payment-option min-w-0 ${selected ? 'payment-option-selected' : ''}`}>
                       <input
                         type="radio"
                         name="payment_method"
@@ -431,11 +492,11 @@ export function CheckoutForm({ product, selectedVariant, settings }: { product: 
                         onChange={() => { setForm({ ...form, payment_method: method }); clearFieldError('payment_method'); }}
                         className="sr-only"
                       />
-                      <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${selected ? 'bg-white/85 text-purple shadow-sm' : 'bg-purple-pale text-purple'}`}>
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${selected ? 'bg-white/85 text-purple shadow-sm' : 'bg-purple-pale text-purple'}`}>
                         {method === 'instapay' ? 'I' : 'T'}
                       </span>
-                      <span className="capitalize">{method}</span>
-                      {selected && <span className="ml-auto text-purple" aria-hidden="true">✓</span>}
+                      <span className="truncate whitespace-nowrap">{PAYMENT_METHOD_LABEL[method]}</span>
+                      {selected && <span className="ml-auto shrink-0 text-purple" aria-hidden="true">✓</span>}
                     </label>
                   );
                 })}

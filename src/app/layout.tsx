@@ -6,6 +6,7 @@ import { Footer } from '@/components/Footer';
 import { PromoBanner } from '@/components/PromoBanner';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { LocaleProvider } from '@/components/LocaleProvider';
+import { ChatWidget } from '@/components/ChatWidget';
 import { getActivePublicPromo } from '@/lib/coupons';
 import { getSettings } from '@/lib/settings';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
@@ -45,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s — ${settings.brand_name}`,
     },
     description:
-      'Order app subscriptions in EGP, pay manually via InstaPay or Telda, and track verification and fulfillment.',
+      'Digital subscriptions, accounts, in-game top-ups, and gift cards priced in EGP. Pay manually via InstaPay or Telda and track fulfillment live.',
     icons: {
       icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
       shortcut: '/favicon.svg',
@@ -114,6 +115,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>
             <Footer settings={settings} />
           </div>
+          <ChatWidget />
         </LocaleProvider>
       </body>
     </html>

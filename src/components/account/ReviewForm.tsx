@@ -36,7 +36,7 @@ export function ReviewForm({ orderNumber }: { orderNumber: string }) {
 
   return (
     <form onSubmit={submit} className="card mt-5 p-5">
-      <p className="font-semibold text-ink">{isAr ? 'قيّم الاشتراك ده' : 'Review this subscription'}</p>
+      <p className="font-semibold text-ink">{isAr ? 'قيّم الطلب ده' : 'Review this order'}</p>
       <p className="mt-1 text-xs text-ink-soft">
         {isAr
           ? 'التقييم متاح بعد التسليم الفعلي وبيتراجع قبل ما يظهر للناس.'

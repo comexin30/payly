@@ -48,6 +48,10 @@ export function OrderRow({
   const [refundReason, setRefundReason] = useState('');
   const [refundMethod, setRefundMethod] = useState<'instapay' | 'telda' | 'other'>(order.payment_method ?? 'other');
   const [refundReference, setRefundReference] = useState('');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const existingFulfillment = order.fulfillments?.[0] ?? null;
   const [fMethod, setFMethod] = useState<FulfillmentMethod | ''>(existingFulfillment?.method ?? '');
@@ -177,7 +181,43 @@ export function OrderRow({
     else setError(data.error ?? 'No screenshot available.');
   }
 
+  async function confirmDeleteOrder() {
+    setDeleting(true);
+    setToast(null);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.error ?? 'Could not delete order.';
+        setError(msg);
+        setToast({ kind: 'err', text: msg });
+        setConfirmDeleteOpen(false);
+        setDeleting(false);
+        return;
+      }
+      setConfirmDeleteOpen(false);
+      setDeleted(true);
+      setToast({ kind: 'ok', text: `Order ${order.order_number} permanently deleted.` });
+      router.refresh();
+    } catch {
+      setToast({ kind: 'err', text: 'Network error while deleting order.' });
+      setConfirmDeleteOpen(false);
+      setDeleting(false);
+    }
+  }
+
   const nextOptions = [status, ...ALLOWED_TRANSITIONS[status]];
+
+  if (deleted) {
+    return toast ? (
+      <tr className="block md:table-row">
+        <td colSpan={6} className="block px-4 py-2 text-xs text-accent-bright md:table-cell">
+          {toast.text}
+        </td>
+      </tr>
+    ) : null;
+  }
 
   return (
     <>
@@ -198,7 +238,7 @@ export function OrderRow({
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Product</span><span>{order.product?.name ?? '—'}{order.product_variant_name ? <span className="mt-0.5 block text-[11px] font-medium text-accent">{order.product_variant_name}</span> : null}{order.account_type ? <span className="mt-1 inline-flex rounded border border-accent/25 bg-accent-pale px-1.5 py-0.5 text-[10px] font-semibold text-accent-bright">{order.account_type === 'new' ? 'New account' : 'Existing account'}</span> : null}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Total</span><span>EGP {order.total_egp}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft capitalize md:table-cell md:px-4 md:py-3"><span className="text-xs normal-case text-ink-soft md:hidden">Method</span><span>{order.payment_method ?? '—'}</span></td>
-        <td className="flex items-start justify-between gap-3 px-1 py-1.5 md:table-cell md:px-4 md:py-3"><span className="pt-1 text-xs text-ink-soft md:hidden">Status</span><div className="min-w-0">
+        <td className="flex items-start justify-between gap-3 px-1 py-1.5 md:table-cell md:px-4 md:py-3"><span className="pt-1 text-xs text-ink-soft md:hidden">Status</span><div className="flex min-w-0 items-center gap-2">
           <select
             value={status}
             disabled={saving}
@@ -211,6 +251,20 @@ export function OrderRow({
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteOpen(true)}
+            title={`Delete order ${order.order_number}`}
+            aria-label={`Delete order ${order.order_number}`}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-danger/35 text-danger transition hover:bg-danger-bg"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+          </button>
          </div>
         </td>
       </tr>
@@ -238,6 +292,18 @@ export function OrderRow({
                   )}
                   <button type="button" onClick={() => navigator.clipboard.writeText(order.customer_email)} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink-soft hover:bg-elevated hover:text-ink">Copy email</button>
                   <button type="button" onClick={() => navigator.clipboard.writeText(order.customer_whatsapp)} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink-soft hover:bg-elevated hover:text-ink">Copy WhatsApp</button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-danger/40 px-2.5 py-1 text-xs font-semibold text-danger transition hover:bg-danger-bg"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4h8v2" />
+                      <path d="M19 6l-1 14H6L5 6" />
+                    </svg>
+                    Delete Order
+                  </button>
                 </div>
               </div>
 
@@ -423,6 +489,54 @@ export function OrderRow({
                   </div>
                 </div>
               )}
+            </div>
+          </td>
+        </tr>
+      )}
+
+      {toast && toast.kind === 'err' && (
+        <tr className="block md:table-row">
+          <td colSpan={6} className="block bg-danger-bg px-4 py-2 text-xs text-danger md:table-cell">
+            {toast.text}
+          </td>
+        </tr>
+      )}
+
+      {confirmDeleteOpen && (
+        <tr className="block md:table-row">
+          <td colSpan={6} className="p-0">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`delete-order-title-${order.id}`}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-4 backdrop-blur-sm"
+            >
+              <div className="w-full max-w-md rounded-2xl border border-line-strong bg-surface p-6 shadow-2xl">
+                <h2 id={`delete-order-title-${order.id}`} className="text-base font-bold text-ink">
+                  Delete order {order.order_number}?
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">
+                  Are you sure you want to permanently delete this order? This will remove it from analytics and cannot be undone.
+                </p>
+                <div className="mt-5 flex justify-end gap-2.5">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmDeleteOpen(false)}
+                    className="btn-secondary px-4 py-2 text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={confirmDeleteOrder}
+                    className="rounded-lg bg-danger px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    {deleting ? 'Deleting…' : 'Delete Order'}
+                  </button>
+                </div>
+              </div>
             </div>
           </td>
         </tr>

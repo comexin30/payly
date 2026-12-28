@@ -72,8 +72,8 @@ export function OrderStatusView({
       )}
 
       <dl className="mt-8 divide-y divide-line border-y border-line text-sm">
-        <Row label={isAr ? 'الاشتراك' : 'Subscription'} value={order.product?.name ?? '—'} />
-        {order.product_variant_name && <Row label={isAr ? 'الباقة' : 'Plan'} value={order.product_variant_name} />}
+        <Row label={isAr ? 'المنتج' : 'Product'} value={order.product?.name ?? '—'} />
+        {order.product_variant_name && <Row label={isAr ? 'الخيار' : 'Option'} value={order.product_variant_name} />}
         {order.account_type && <Row label={isAr ? 'تجهيز الحساب' : 'Account setup'} value={translateAccountType(order.account_type, locale)} />}
         <Row label={isAr ? 'الكمية' : 'Quantity'} value={String(order.quantity)} tabular />
         <Row label={isAr ? 'الإجمالي' : 'Total'} value={formatEGP(order.total_egp, locale)} tabular />
@@ -83,7 +83,7 @@ export function OrderStatusView({
 
       {showFulfillment && (
         <div className="card mt-8 p-5">
-          <p className="font-semibold text-ink">{isAr ? 'بيانات الاشتراك الخاصة بيك' : 'Your access details'}</p>
+          <p className="font-semibold text-ink">{isAr ? 'تفاصيل تسليم طلبك' : 'Your order delivery details'}</p>
           {fulfillment?.method && (
             <p className="mt-1 text-xs font-medium text-ink-muted">
               {translateFulfillmentMethod(fulfillment.method as FulfillmentMethod, locale)}

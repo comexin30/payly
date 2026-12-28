@@ -10,6 +10,7 @@ import { headers } from 'next/headers';
 import { getSiteUrl } from '@/lib/siteUrl';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { getServerLocale } from '@/lib/i18n/server';
+import { localizeProduct } from '@/lib/i18n/localize';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -35,13 +36,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     getServerLocale(),
   ]);
   const isAr = locale === 'ar';
+  const localized = localizeProduct(product, locale);
   const nonce = headerStore.get('x-nonce') ?? undefined;
 
   const activeVariants = (product.variants ?? []).filter((variant) => variant.active);
   const variantPrices = activeVariants.map((variant) => Number(variant.price_egp));
   const jsonLd = {
-    '@context': 'https://schema.org', '@type': 'Product', name: product.name,
-    description: product.short_description, ...(product.image_url ? { image: product.image_url } : {}),
+    '@context': 'https://schema.org', '@type': 'Product', name: localized.name,
+    description: localized.short_description, ...(product.image_url ? { image: product.image_url } : {}),
     offers: activeVariants.length > 0
       ? {
           '@type': 'AggregateOffer', priceCurrency: 'EGP',
@@ -63,7 +65,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M10 3.5 5.5 8 10 12.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        {isAr ? 'الرجوع للاشتراكات' : 'Back to subscriptions'}
+        {isAr ? 'الرجوع للمتجر' : 'Back to store'}
       </Link>
 
       <ProductPlanSelector product={product} reviewAverage={summary.average} reviewCount={summary.count} />

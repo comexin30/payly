@@ -44,11 +44,11 @@ export default async function AccountOrdersPage() {
             {isAr ? 'طلباتي' : 'My orders'}
           </h1>
           <p className="mt-1 text-sm text-ink-soft">
-            {isAr ? 'كل طلبات الاشتراكات المربوطة بحسابك.' : 'Every subscription order linked to your account.'}
+            {isAr ? 'كل طلباتك المربوطة بحسابك.' : 'Every order linked to your account.'}
           </p>
         </div>
         <Link href="/services" className="btn-primary py-2 text-xs">
-          {isAr ? 'تصفح الاشتراكات' : 'Browse subscriptions'}
+          {isAr ? 'تصفح المنتجات' : 'Browse catalog'}
         </Link>
       </div>
       {orders.length === 0 ? (
@@ -64,7 +64,7 @@ export default async function AccountOrdersPage() {
               className="card premium-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <p className="font-semibold text-ink">{order.product?.name ?? (isAr ? 'اشتراك' : 'Subscription')}</p>
+                <p className="font-semibold text-ink">{order.product?.name ?? (isAr ? 'منتج' : 'Product')}</p>
                 {order.product_variant_name && <p className="mt-0.5 text-xs font-medium text-accent">{order.product_variant_name}</p>}
                 {order.account_type && <p className="mt-0.5 text-[11px] text-ink-soft">{translateAccountType(order.account_type, locale)}</p>}
                 <p className="mt-1 text-xs text-ink-muted tabular">

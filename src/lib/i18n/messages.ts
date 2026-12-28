@@ -4,6 +4,14 @@ import type { Locale } from './types';
 export function translateCategory(category: string, locale: Locale): string {
   if (locale !== 'ar') return category;
   switch (category) {
+    case 'Subscriptions':
+      return 'الاشتراكات';
+    case 'Accounts':
+      return 'الحسابات الرقمية';
+    case 'In-Game Top-Ups':
+      return 'شحن الألعاب';
+    case 'Gift Cards':
+      return 'بطاقات الهدايا';
     case 'AI & Productivity':
       return 'الذكاء الاصطناعي والإنتاجية';
     case 'Design & Creative':

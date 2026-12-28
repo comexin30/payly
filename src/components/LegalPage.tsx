@@ -1,5 +1,5 @@
 function normalizeTitle(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  return value.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 export function LegalPage({ title, body }: { title: string; body: string }) {

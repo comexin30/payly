@@ -7,6 +7,7 @@ import { CustomerAccountType, Product } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
 import { useLocale } from '@/components/LocaleProvider';
 import { translateAccountType, translateCategory } from '@/lib/i18n/messages';
+import { localizeProduct, localizeVariant } from '@/lib/i18n/localize';
 
 function splitItems(value: string) {
   return value.split(/\n|•|;/).map((item) => item.trim()).filter(Boolean);
@@ -30,29 +31,32 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
   );
   const [accountError, setAccountError] = useState(false);
 
-  const details = selected ? {
-    planName: selected.name,
-    shortDescription: selected.short_description || product.short_description,
-    description: selected.description || product.description,
-    duration: selected.duration || product.duration,
+  const localizedProduct = localizeProduct(product, locale);
+  const localizedSelected = selected ? localizeVariant(selected, product, locale) : null;
+
+  const details = localizedSelected && selected ? {
+    planName: localizedSelected.name,
+    shortDescription: localizedSelected.short_description,
+    description: localizedSelected.description,
+    duration: localizedSelected.duration,
     price: Number(selected.price_egp),
-    fulfillmentTime: selected.fulfillment_time || product.fulfillment_time,
-    whatYouReceive: selected.what_you_receive || product.what_you_receive,
-    conditions: selected.conditions || product.conditions,
+    fulfillmentTime: localizedSelected.fulfillment_time,
+    whatYouReceive: localizedSelected.what_you_receive,
+    conditions: localizedSelected.conditions,
   } : {
-    planName: product.name,
-    shortDescription: product.short_description,
-    description: product.description,
-    duration: product.duration,
+    planName: localizedProduct.name,
+    shortDescription: localizedProduct.short_description,
+    description: localizedProduct.description,
+    duration: localizedProduct.duration,
     price: Number(product.price_egp),
-    fulfillmentTime: product.fulfillment_time,
-    whatYouReceive: product.what_you_receive,
-    conditions: product.conditions,
+    fulfillmentTime: localizedProduct.fulfillment_time,
+    whatYouReceive: localizedProduct.what_you_receive,
+    conditions: localizedProduct.conditions,
   };
 
   const included = details.whatYouReceive
     ? splitItems(details.whatYouReceive)
-    : [isAr ? 'تسليم الاشتراك بعد مراجعة التحويل يدوياً' : 'Subscription fulfillment after manual payment verification'];
+    : [isAr ? 'تسليم تفاصيل طلبك بعد مراجعة التحويل يدوياً' : 'Order delivery after manual payment verification'];
 
   function handleContinueToCheckout() {
     if (!accountType) {
@@ -72,10 +76,10 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-[#F5F2EB]">
             {product.image_url ? (
-              <Image src={product.image_url} alt={product.name} fill sizes="96px" className="object-contain p-3" />
+              <Image src={product.image_url} alt={localizedProduct.name} fill sizes="96px" className="object-contain p-3" />
             ) : (
               <span className="flex h-full items-center justify-center font-display text-4xl font-semibold text-[#0B0C0E]">
-                {product.name.charAt(0)}
+                {localizedProduct.name.charAt(0)}
               </span>
             )}
           </div>
@@ -96,9 +100,9 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
               )}
             </div>
             <h1 className="mt-3 font-display text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[2.75rem]">
-              {product.name}
+              {localizedProduct.name}
             </h1>
-            <p className="mt-2.5 max-w-xl text-sm leading-6 text-ink-soft">{product.short_description}</p>
+            <p className="mt-2.5 max-w-xl text-sm leading-6 text-ink-soft">{localizedProduct.short_description}</p>
           </div>
         </div>
 
@@ -106,9 +110,9 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
           <div className="mt-7 rounded-xl border border-line-strong bg-recessed/50 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-ink">{isAr ? 'اختار الباقة' : 'Select a plan'}</h2>
+                <h2 className="text-sm font-semibold text-ink">{isAr ? 'اختار الباقة أو العرض' : 'Select an option'}</h2>
                 <p className="mt-0.5 text-xs text-ink-soft">
-                  {isAr ? 'السعر والتفاصيل بتتغير حسب الباقة اللي بتختارها.' : 'Price and delivery details update for the chosen option.'}
+                  {isAr ? 'السعر والتفاصيل بتتغير حسب الاختيار اللي بتحدده.' : 'Price and delivery details update for the chosen option.'}
                 </p>
               </div>
               <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft tabular">
@@ -116,7 +120,7 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
               </span>
             </div>
             <label className="sr-only" htmlFor="subscription-option">
-              {isAr ? 'اختيار الباقة' : 'Subscription option'}
+              {isAr ? 'اختيار العرض' : 'Product option'}
             </label>
             <div className="relative mt-3">
               <select
@@ -125,11 +129,14 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
                 onChange={(event) => setSelectedId(event.target.value)}
                 className="input appearance-none pe-10 text-sm font-semibold text-ink tabular"
               >
-                {variants.map((variant) => (
-                  <option key={variant.id} value={variant.id}>
-                    {variant.name} — {formatEGP(variant.price_egp, locale)}
-                  </option>
-                ))}
+                {variants.map((variant) => {
+                  const lv = localizeVariant(variant, product, locale);
+                  return (
+                    <option key={variant.id} value={variant.id}>
+                      {lv.name} — {formatEGP(variant.price_egp, locale)}
+                    </option>
+                  );
+                })}
               </select>
               <svg viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
@@ -151,8 +158,8 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
               <p className="mt-0.5 text-xs text-ink-soft">
                 {fulfillmentType === 'both'
                   ? isAr
-                    ? 'اختار تحب الاشتراك يوصلك إزاي.'
-                    : 'Choose how you want this subscription delivered.'
+                    ? 'اختار تحب طلبك يوصلك إزاي.'
+                    : 'Choose how you want this order delivered.'
                   : isAr
                   ? 'طريقة التسليم متحددة جاهزة للمنتج ده.'
                   : 'Delivery mode is pre-selected for this product.'}
@@ -318,7 +325,7 @@ export function ProductPlanSelector({ product, reviewAverage, reviewCount }: { p
           <ul className="mt-5 space-y-2.5 border-t border-line pt-5 text-xs text-ink-soft">
             <li className="flex gap-2.5">
               <span className="font-semibold text-accent" aria-hidden="true">✓</span>
-              <span>{isAr ? 'سعر الباقة النهائي بالجنيه المصري' : 'Exact selected-plan price in EGP'}</span>
+              <span>{isAr ? 'سعر الخيار النهائي بالجنيه المصري' : 'Exact selected-option price in EGP'}</span>
             </li>
             <li className="flex gap-2.5">
               <span className="font-semibold text-accent" aria-hidden="true">✓</span>

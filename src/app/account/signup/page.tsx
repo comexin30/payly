@@ -88,7 +88,7 @@ function SignupPageInner() {
           <div>
             <PaylyWordmark variant="gold" className="h-7 w-auto" />
             <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink">
-              {isAr ? 'مكان واحد لكل اشتراكاتك.' : 'One place for your subscriptions.'}
+              {isAr ? 'مكان واحد لكل طلباتك الرقمية.' : 'One place for all your digital orders.'}
             </h2>
             <p className="mt-3 text-sm leading-6 text-ink-soft">
               {isAr

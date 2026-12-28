@@ -40,7 +40,7 @@ export function Navbar({ brandName }: { brandName: string }) {
 
   const links = [
     { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
-    { href: '/services', label: isAr ? 'الاشتراكات' : 'Subscriptions' },
+    { href: '/services', label: isAr ? 'المتجر' : 'Store' },
     { href: '/support', label: isAr ? 'الدعم' : 'Support' },
   ];
 

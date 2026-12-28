@@ -11,7 +11,7 @@ export default async function SupportPage() {
   const isAr = locale === 'ar';
   const wa = whatsappHref(
     settings.support_whatsapp,
-    isAr ? 'أهلاً Payly، محتاج مساعدة بخصوص طلب أو اشتراك.' : 'Hi Payly, I need help with an order or subscription.'
+    isAr ? 'أهلاً Payly، محتاج مساعدة بخصوص طلب أو منتج.' : 'Hi Payly, I need help with an order or product.'
   );
 
   return (
@@ -20,8 +20,8 @@ export default async function SupportPage() {
       <h1 className="page-title mt-1.5">{isAr ? 'الدعم' : 'Support'}</h1>
       <p className="mt-3 max-w-lg text-sm leading-6 text-ink-soft">
         {isAr
-          ? 'عندك سؤال عن طلب أو اشتراك؟ كلّمنا على أي قناة من اللي تحت أو ابعتلنا رسالة.'
-          : 'Have a question about an order or a subscription? Use a configured channel below, or send us a message.'}
+          ? 'عندك سؤال عن طلب، حساب رقمي، اشتراك، أو شحن لعبة؟ كلّمنا من القنوات اللي تحت أو الدردشة المباشرة.'
+          : 'Have a question about an order, subscription, account, or top-up? Use a channel below, live chat, or send us a message.'}
       </p>
 
       {(wa || settings.support_email) && (

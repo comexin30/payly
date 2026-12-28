@@ -9,12 +9,12 @@ const FAQ_ITEMS = [
     en: {
       question: 'Is this safe for my account / do you need my password?',
       answer:
-        'For New account orders, we prepare and deliver ready-to-use subscription access—you never share any personal password. For Activate on my current account orders, we use official invite links or guided activation wherever possible and never request your password unless a specific app requires manual setup. Whenever a product supports both options, you can pick whichever you prefer.',
+        'For New account orders, we prepare and deliver ready-to-use access—you never share any personal password. For Activate on my current account orders and in-game top-ups, we use official invite links, player IDs, or guided activation wherever possible and never request your password unless a specific product requires manual setup.',
     },
     ar: {
       question: 'الموضوع آمن على حسابي؟ وهل هتحتاجوا الباسورد بتاعي؟',
       answer:
-        'لو اخترت "حساب جديد"، بنجهزلك اشتراك جاهز وتستلم بياناته فوراً من غير ما تشارك باسوردك الشخصي خالص. ولو اخترت "تفعيل على حسابي الحالي"، بنشتغل غالباً بروابط دعوة رسمية أو تفعيل مباشر، ومش بنطلب الباسورد إلا لو تطبيق معين بيحتاج تفعيل يدوي. والمنتجات اللي بتدعم الاختيارين تقدر تختار منها اللي يريحك.',
+        'في طلبات "حساب جديد"، بنجهزلك حساب جاهز وتستلم بياناته فوراً من غير ما تشارك باسوردك الشخصي خالص. وفي طلبات التفعيل على حسابك الحالي أو شحن الألعاب، بنشتغل بروابط دعوة رسمية أو معرّف اللاعب (Player ID) ومش بنطلب الباسورد إلا لو منتج معين بيحتاج تفعيل يدوي.',
     },
   },
   {
@@ -33,14 +33,14 @@ const FAQ_ITEMS = [
   {
     id: 'stops-working',
     en: {
-      question: 'What happens if my subscription stops working early?',
+      question: 'What happens if my product or order stops working early?',
       answer:
-        'Reach out on WhatsApp or through the Support page with your order number right away. Our team checks the order and arranges a fix, replacement, or eligible refund in line with our Refund Policy.',
+        'Message us in Live Chat or through the Support page with your order number right away. Our team checks the order and arranges a fix, replacement, or eligible refund in line with our Refund Policy.',
     },
     ar: {
-      question: 'إيه اللي بيحصل لو الاشتراك وقف قبل ميعاده؟',
+      question: 'إيه اللي بيحصل لو المنتج أو الاشتراك وقف قبل ميعاده؟',
       answer:
-        'كلّمنـا فوراً على واتساب أو من صفحة الدعم ومعاك رقم طلبك. فريقنا بيراجع الطلب وبيحل المشكلة أو يعوّضك ببديل أو استرجاع للمبلغ حسب سياسة الاسترجاع.',
+        'كلّمنا فوراً على الدردشة المباشرة أو من صفحة الدعم ومعاك رقم طلبك. فريقنا بيراجع الطلب وبيحل المشكلة أو يعوّضك ببديل أو استرجاع للمبلغ حسب سياسة الاسترجاع.',
     },
   },
   {
@@ -48,7 +48,7 @@ const FAQ_ITEMS = [
     en: {
       question: 'Will I be auto-charged next month?',
       answer:
-        'Never. Payly only accepts one-time manual transfers in EGP via InstaPay or Telda. We never store a credit or debit card and never auto-renew any subscription.',
+        'Never. Payly only accepts one-time manual transfers in EGP via InstaPay or Telda. We never store a credit or debit card and never auto-renew any order.',
     },
     ar: {
       question: 'هل هيتخصم مني تلقائي الشهر الجاي؟',
@@ -61,12 +61,12 @@ const FAQ_ITEMS = [
     en: {
       question: 'Which payment methods are accepted (InstaPay, Telda, etc.)?',
       answer:
-        'We currently accept manual EGP transfers via InstaPay and Telda. You see the exact fixed EGP total and verified recipient details before you transfer.',
+        'We currently accept manual EGP transfers via InstaPay and Telda for all subscriptions, accounts, in-game top-ups, and gift cards. You see the exact fixed EGP total and verified recipient details before you transfer.',
     },
     ar: {
       question: 'إيه طرق الدفع المتاحة عندكم (InstaPay، Telda، إلخ)؟',
       answer:
-        'حالياً بنقبل التحويلات اليدوية بالجنيه المصري عن طريق InstaPay و Telda. وبتشوف المبلغ النهائي الثابت وبيانات المستلم قبل ما تحوّل.',
+        'حالياً بنقبل التحويلات اليدوية بالجنيه المصري عن طريق InstaPay و Telda لكل الاشتراكات والحسابات الرقمية وشحن الألعاب وبطاقات الهدايا. وبتشوف المبلغ النهائي الثابت وبيانات المستلم قبل ما تحوّل.',
     },
   },
 ];

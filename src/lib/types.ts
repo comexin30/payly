@@ -36,6 +36,10 @@ export const CUSTOMER_ACCOUNT_TYPE_LABEL: Record<CustomerAccountType, string> = 
 };
 
 export type ProductCategory =
+  | 'Subscriptions'
+  | 'Accounts'
+  | 'In-Game Top-Ups'
+  | 'Gift Cards'
   | 'AI & Productivity'
   | 'Entertainment'
   | 'Design & Creative'
@@ -57,6 +61,13 @@ export interface ProductVariant {
   fulfillment_time: string;
   what_you_receive: string;
   conditions: string | null;
+  name_ar?: string | null;
+  short_description_ar?: string | null;
+  description_ar?: string | null;
+  duration_ar?: string | null;
+  fulfillment_time_ar?: string | null;
+  what_you_receive_ar?: string | null;
+  conditions_ar?: string | null;
   active: boolean;
   display_position: number;
   created_at: string;
@@ -79,6 +90,13 @@ export interface Product {
   fulfillment_time: string;
   what_you_receive: string;
   conditions: string | null;
+  name_ar?: string | null;
+  short_description_ar?: string | null;
+  description_ar?: string | null;
+  duration_ar?: string | null;
+  fulfillment_time_ar?: string | null;
+  what_you_receive_ar?: string | null;
+  conditions_ar?: string | null;
   // Payly is intentionally EGP-only (see SiteSettings.currency for the
   // single, site-wide currency) — there is no per-product currency field.
   // A max quantity a single order can buy of this product in one go.
@@ -251,4 +269,37 @@ export interface Coupon {
   active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface ChatConversation {
+  id: string;
+  user_id: string | null;
+  guest_session_id: string;
+  visitor_name: string;
+  visitor_email: string | null;
+  status: 'open' | 'closed';
+  unread_admin_count: number;
+  created_at: string;
+  updated_at: string;
+  last_message?: string | null;
+  last_message_at?: string | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_type: 'user' | 'admin';
+  message: string;
+  created_at: string;
+}
+
+export interface ProductRequest {
+  id: string;
+  user_id: string | null;
+  guest_session_id: string | null;
+  product_name: string;
+  details: string | null;
+  contact_info: string | null;
+  status: 'new' | 'reviewed' | 'added';
+  created_at: string;
 }

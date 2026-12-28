@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: '▦' },
   { href: '/admin/dashboard/orders', label: 'Orders', icon: '▣' },
   { href: '/admin/dashboard/products', label: 'Products', icon: '◈' },
+  { href: '/admin/dashboard/inbox', label: 'Live Chat', icon: '✉' },
   { href: '/admin/dashboard/support', label: 'Support Tickets', icon: '?' },
   { href: '/admin/dashboard/reviews', label: 'Reviews', icon: '★' },
   { href: '/admin/dashboard/coupons', label: 'Coupons', icon: '%' },

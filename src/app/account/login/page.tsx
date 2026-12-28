@@ -65,7 +65,7 @@ function CustomerLoginPageInner() {
           </div>
           <ul className="space-y-3 border-t border-line pt-6 text-sm text-ink-soft">
             <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'تابع حالة كل طلب' : 'Track every order status'}</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'شوف بيانات تفعيل الاشتراك' : 'View subscription delivery details'}</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'شوف تفاصيل تسليم طلباتك' : 'View order delivery details'}</li>
             <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'تواصل مع الدعم بخصوص أي طلب' : 'Contact support about an order'}</li>
           </ul>
         </div>

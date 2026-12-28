@@ -1,4 +1,8 @@
 export const PRODUCT_CATEGORIES = [
+  'Subscriptions',
+  'Accounts',
+  'In-Game Top-Ups',
+  'Gift Cards',
   'AI & Productivity',
   'Entertainment',
   'Design & Creative',

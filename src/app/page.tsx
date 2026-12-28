@@ -60,16 +60,16 @@ export default async function HomePage() {
 
   const steps = isAr
     ? [
-        ['01', 'اختار اشتراكك', 'تصفح الكتالوج، اختار الباقة ونوع الحساب، وشوف السعر النهائي بالجنيه.'],
+        ['01', 'اختار المنتج', 'تصفح المتجر، اختار الباقة أو العرض ونوع الحساب، وشوف السعر النهائي بالجنيه.'],
         ['02', 'ادفع محلياً', 'حوّل المبلغ بالظبط عبر InstaPay أو Telda. Payly عمره ما بيسحب من كارت تلقائي.'],
         ['03', 'ابعت إثبات التحويل', 'اكتب رقم المرجع، وارفق صورة التحويل لو تحب.'],
-        ['04', 'مراجعة وتسليم', 'شخص من فريقنا بيراجع التحويل يدوياً، وبعدها يوصلك الاشتراك فوراً.'],
+        ['04', 'مراجعة وتسليم', 'شخص من فريقنا بيراجع التحويل يدوياً، وبعدها بيبعتلك تفاصيل طلبك فوراً.'],
       ]
     : [
-        ['01', 'Choose a subscription', 'Browse the catalog, pick your plan and account type, and view the full EGP price.'],
+        ['01', 'Choose a product', 'Browse the catalog, pick an option and account type, and view the full EGP price.'],
         ['02', 'Pay locally', 'Transfer the exact EGP total via InstaPay or Telda. Payly never auto-charges a card.'],
         ['03', 'Submit proof', 'Enter your transfer reference and attach a payment screenshot if needed.'],
-        ['04', 'Verify and fulfill', 'A person checks the payment manually, then delivers your subscription details.'],
+        ['04', 'Verify and fulfill', 'A person checks the payment manually, then delivers your order details.'],
       ];
 
   return (
@@ -81,13 +81,13 @@ export default async function HomePage() {
             <div className="max-w-xl animate-rise">
               <h1 className="font-display text-[2.4rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[3.3rem] lg:text-[4rem]">
                 {isAr
-                  ? 'تطبيقاتك المفضلة، ادفعها محلياً بالجنيه.'
-                  : 'Your favorite apps, settled locally in EGP.'}
+                  ? 'اشتراكات، حسابات رقمية، وشحن ألعاب — ادفعها محلياً بالجنيه.'
+                  : 'Digital subscriptions, accounts & in-game top-ups — settled locally in EGP.'}
               </h1>
               <p className="mt-5 max-w-[52ch] text-[15px] leading-7 text-ink-soft sm:text-base">
                 {isAr
-                  ? 'اختار الباقة اللي تناسبك، حوّل المبلغ بالجنيه عن طريق InstaPay أو Telda، ابعت رقم المرجع، وتابع المراجعة لحد ما يوصلك الاشتراك.'
-                  : 'Choose a subscription plan, transfer the exact EGP amount via InstaPay or Telda, submit your reference, and track manual verification through delivery.'}
+                  ? 'اختار المنتج أو الباقة اللي تناسبك، حوّل المبلغ بالجنيه عن طريق InstaPay أو Telda، ابعت رقم المرجع، وتابع المراجعة لحد ما يوصلك طلبك.'
+                  : 'Pick a product or option, transfer the exact EGP amount via InstaPay or Telda, submit your reference, and track manual verification through delivery.'}
               </p>
 
               <form
@@ -107,8 +107,8 @@ export default async function HomePage() {
                 </svg>
                 <input
                   name="q"
-                  aria-label={isAr ? 'دوّر على اشتراك' : 'Search subscriptions'}
-                  placeholder={isAr ? 'دوّر على اشتراك أو تطبيق أو باقة…' : 'Search subscriptions, apps, or plans…'}
+                  aria-label={isAr ? 'دوّر على منتج' : 'Search products'}
+                  placeholder={isAr ? 'دوّر على اشتراك، حساب، أو شحن لعبة…' : 'Search apps, accounts, top-ups, or gift cards…'}
                   className="search-input-clean min-w-0 flex-1 border-0 bg-transparent px-1.5 py-2 text-sm text-ink outline-none ring-0 placeholder:text-ink-muted focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none"
                 />
                 <button type="submit" className="btn-primary shrink-0 px-4 py-2 text-xs">
@@ -231,7 +231,7 @@ export default async function HomePage() {
                       <span className="text-[11px] text-ink-muted tabular">14:29</span>
                     </div>
                     <p className="mt-0.5 text-xs text-ink-soft">
-                      {isAr ? 'بيانات الاشتراك وصلت لصفحة طلبك' : 'Subscription access sent to order page'}
+                      {isAr ? 'تفاصيل طلبك وصلت لصفحة المتابعة' : 'Order details delivered to tracking page'}
                     </p>
                   </li>
                 </ol>
@@ -454,8 +454,8 @@ export default async function HomePage() {
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
               {isAr
-                ? 'اسألنا عن أي باقة أو طريقة التفعيل أو التوفر خلال مواعيد العمل (12 ظهراً – 12 ليلاً بتوقيت القاهرة).'
-                : 'Ask our team about plans, account setup, or availability during working hours (12 PM – 12 AM Cairo time).'}
+                ? 'اسألنا عن أي منتج أو حساب أو شحن أو طريقة تفعيل خلال مواعيد العمل (12 ظهراً – 12 ليلاً بتوقيت القاهرة).'
+                : 'Ask our team about products, accounts, top-ups, or availability during working hours (12 PM – 12 AM Cairo time).'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -474,7 +474,7 @@ export default async function HomePage() {
               </Link>
             )}
             <Link href="/services" className="btn-secondary">
-              {isAr ? 'تصفح كل الباقات' : 'Browse all plans'}
+              {isAr ? 'تصفح كل المنتجات' : 'Browse all products'}
             </Link>
           </div>
         </div>

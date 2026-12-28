@@ -10,8 +10,8 @@ import { getServerLocale } from '@/lib/i18n/server';
 import { translateCategory } from '@/lib/i18n/messages';
 
 export const metadata: Metadata = {
-  title: 'Subscriptions',
-  description: 'Browse app subscriptions priced in EGP and paid manually via InstaPay or Telda.',
+  title: 'Store',
+  description: 'Browse digital subscriptions, accounts, in-game top-ups, and gift cards priced in EGP via InstaPay or Telda.',
   alternates: { canonical: `${getSiteUrl()}/services` },
 };
 
@@ -72,29 +72,29 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <section className="card animate-rise p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div>
-            <p className="section-kicker">{isAr ? 'كتالوج الاشتراكات' : 'Subscription catalog'}</p>
+            <p className="section-kicker">{isAr ? 'المتجر الرقمي' : 'Digital marketplace'}</p>
             <h1 className="page-title mt-1.5">
-              {isAr ? 'تصفح باقات التطبيقات المتاحة.' : 'Browse available app plans.'}
+              {isAr ? 'تصفح كل المنتجات المتاحة.' : 'Browse all digital products.'}
             </h1>
             <p className="mt-3 max-w-2xl muted">
               {isAr
-                ? 'قارن الأسعار بالجنيه، صفّي حسب القسم أو الميزانية، وادفع يدوياً عبر InstaPay أو Telda.'
-                : 'Compare EGP pricing, filter by category or budget, and check out manually through InstaPay or Telda.'}
+                ? 'اشتراكات، حسابات رقمية، شحن ألعاب وبطاقات هدايا — قارن الأسعار بالجنيه وادفع يدوياً عبر InstaPay أو Telda.'
+                : 'Subscriptions, accounts, in-game top-ups, and gift cards — compare EGP pricing and check out manually through InstaPay or Telda.'}
             </p>
           </div>
           <form action="/services" className="grid gap-2">
             {category && <input type="hidden" name="category" value={category} />}
             <label htmlFor="catalog-search" className="text-xs font-medium text-ink-soft">
-              {isAr ? 'دوّر في الكتالوج' : 'Search the catalog'}
+              {isAr ? 'دوّر في المتجر' : 'Search the store'}
             </label>
             <div className="flex gap-2">
               <input
                 id="catalog-search"
                 name="q"
                 defaultValue={q}
-                placeholder={isAr ? 'ابحث عن اشتراك…' : 'Search subscriptions…'}
+                placeholder={isAr ? 'ابحث عن منتج، تطبيق، أو شحن…' : 'Search products, apps, or top-ups…'}
                 className="input"
-                aria-label={isAr ? 'ابحث عن اشتراك' : 'Search subscriptions'}
+                aria-label={isAr ? 'ابحث عن منتج' : 'Search products'}
               />
               <button className="btn-primary shrink-0 px-4">{isAr ? 'بحث' : 'Search'}</button>
             </div>
@@ -113,7 +113,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
                   !category ? 'bg-accent-pale font-semibold text-accent-ink' : 'text-ink-soft hover:bg-recessed/70 hover:text-ink'
                 }`}
               >
-                <span>{isAr ? 'كل الاشتراكات' : 'All subscriptions'}</span>
+                <span>{isAr ? 'كل المنتجات' : 'All products'}</span>
                 <span className="text-[11px] tabular opacity-75">{allActiveProducts.length}</span>
               </Link>
               {visibleCategories.map((cat) => (
@@ -156,8 +156,8 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
               <p className="text-xs text-ink-soft">
                 <strong className="font-semibold text-ink tabular">{products.length}</strong>{' '}
                 {isAr
-                  ? products.length === 1 ? 'اشتراك' : 'اشتراكات'
-                  : products.length === 1 ? 'subscription' : 'subscriptions'}
+                  ? products.length === 1 ? 'منتج' : 'منتجات'
+                  : products.length === 1 ? 'product' : 'products'}
                 {q ? (
                   <> {isAr ? 'مطابق لـ' : 'matching'} <strong className="text-ink">&ldquo;{q}&rdquo;</strong></>
                 ) : null}
@@ -183,7 +183,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             </div>
           ) : (
             <div className="card p-8 text-center text-sm text-ink-soft">
-              <p>{isAr ? 'مفيش اشتراكات مطابقة للفلاتر دي.' : 'No subscriptions match those filters.'}</p>
+              <p>{isAr ? 'مفيش منتجات مطابقة للفلاتر دي.' : 'No products match those filters.'}</p>
               <Link href="/services" className="mt-3 inline-block font-semibold text-accent hover:underline">
                 {isAr ? 'مسح الفلاتر' : 'Clear filters'}
               </Link>

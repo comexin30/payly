@@ -16,6 +16,13 @@ type VariantFormState = {
   fulfillment_time: string;
   what_you_receive: string;
   conditions: string;
+  name_ar: string;
+  short_description_ar: string;
+  description_ar: string;
+  duration_ar: string;
+  fulfillment_time_ar: string;
+  what_you_receive_ar: string;
+  conditions_ar: string;
   active: boolean;
   display_position: number;
 };
@@ -31,6 +38,13 @@ type ProductFormState = {
   fulfillment_time: string;
   what_you_receive: string;
   conditions: string;
+  name_ar: string;
+  short_description_ar: string;
+  description_ar: string;
+  duration_ar: string;
+  fulfillment_time_ar: string;
+  what_you_receive_ar: string;
+  conditions_ar: string;
   active: boolean;
   featured: boolean;
   category: ProductCategory;
@@ -43,6 +57,7 @@ type ProductFormState = {
 const EMPTY_FORM: ProductFormState = {
   name: '', slug: '', short_description: '', description: '', duration: '1 month', price_egp: 1,
   image_url: '', fulfillment_time: '10–30 minutes after payment verification', what_you_receive: '', conditions: '',
+  name_ar: '', short_description_ar: '', description_ar: '', duration_ar: '', fulfillment_time_ar: '', what_you_receive_ar: '', conditions_ar: '',
   active: true, featured: false, category: 'Others', max_quantity: 10, account_fulfillment_type: 'both', display_position: 0, variants: [],
 };
 
@@ -50,7 +65,10 @@ function variantFromForm(product: ProductFormState): VariantFormState {
   return {
     clientKey: crypto.randomUUID(), name: '', short_description: '', description: '', duration: product.duration || '1 month',
     price_egp: product.price_egp || 1, fulfillment_time: product.fulfillment_time || '10–30 minutes after payment verification',
-    what_you_receive: product.what_you_receive || '', conditions: product.conditions || '', active: true, display_position: product.variants.length,
+    what_you_receive: product.what_you_receive || '', conditions: product.conditions || '',
+    name_ar: '', short_description_ar: '', description_ar: '', duration_ar: product.duration_ar || '',
+    fulfillment_time_ar: product.fulfillment_time_ar || '', what_you_receive_ar: product.what_you_receive_ar || '', conditions_ar: product.conditions_ar || '',
+    active: true, display_position: product.variants.length,
   };
 }
 
@@ -59,6 +77,10 @@ function variantToForm(variant: ProductVariant): VariantFormState {
     clientKey: variant.id, id: variant.id, name: variant.name, short_description: variant.short_description ?? '',
     description: variant.description ?? '', duration: variant.duration, price_egp: Number(variant.price_egp),
     fulfillment_time: variant.fulfillment_time, what_you_receive: variant.what_you_receive ?? '', conditions: variant.conditions ?? '',
+    name_ar: variant.name_ar ?? '', short_description_ar: variant.short_description_ar ?? '',
+    description_ar: variant.description_ar ?? '', duration_ar: variant.duration_ar ?? '',
+    fulfillment_time_ar: variant.fulfillment_time_ar ?? '', what_you_receive_ar: variant.what_you_receive_ar ?? '',
+    conditions_ar: variant.conditions_ar ?? '',
     active: variant.active, display_position: variant.display_position,
   };
 }
@@ -116,6 +138,10 @@ export function ProductsManager() {
       name: product.name, slug: product.slug, short_description: product.short_description, description: product.description,
       duration: product.duration, price_egp: Number(product.base_price_egp ?? product.price_egp), image_url: product.image_url,
       fulfillment_time: product.fulfillment_time, what_you_receive: product.what_you_receive, conditions: product.conditions ?? '',
+      name_ar: product.name_ar ?? '', short_description_ar: product.short_description_ar ?? '',
+      description_ar: product.description_ar ?? '', duration_ar: product.duration_ar ?? '',
+      fulfillment_time_ar: product.fulfillment_time_ar ?? '', what_you_receive_ar: product.what_you_receive_ar ?? '',
+      conditions_ar: product.conditions_ar ?? '',
       active: product.active, featured: product.featured, category: product.category ?? 'Others', max_quantity: product.max_quantity,
       account_fulfillment_type: product.account_fulfillment_type ?? 'both',
       display_position: product.display_position, variants: (product.variants ?? []).map(variantToForm),
@@ -170,12 +196,34 @@ export function ProductsManager() {
       price_egp: Number(variant.price_egp),
       display_position: Number(variant.display_position),
       conditions: variant.conditions || null,
+      name_ar: variant.name_ar.trim() || null,
+      short_description_ar: variant.short_description_ar.trim() || null,
+      description_ar: variant.description_ar.trim() || null,
+      duration_ar: variant.duration_ar.trim() || null,
+      fulfillment_time_ar: variant.fulfillment_time_ar.trim() || null,
+      what_you_receive_ar: variant.what_you_receive_ar.trim() || null,
+      conditions_ar: variant.conditions_ar.trim() || null,
     });
     });
 
     const res = await fetch(url, {
       method, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, variants, price_egp: Number(form.price_egp), max_quantity: Number(form.max_quantity), display_position: Number(form.display_position), image_url: form.image_url || null, conditions: form.conditions || null }),
+      body: JSON.stringify({
+        ...form,
+        variants,
+        price_egp: Number(form.price_egp),
+        max_quantity: Number(form.max_quantity),
+        display_position: Number(form.display_position),
+        image_url: form.image_url || null,
+        conditions: form.conditions || null,
+        name_ar: form.name_ar.trim() || null,
+        short_description_ar: form.short_description_ar.trim() || null,
+        description_ar: form.description_ar.trim() || null,
+        duration_ar: form.duration_ar.trim() || null,
+        fulfillment_time_ar: form.fulfillment_time_ar.trim() || null,
+        what_you_receive_ar: form.what_you_receive_ar.trim() || null,
+        conditions_ar: form.conditions_ar.trim() || null,
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -234,6 +282,20 @@ export function ProductsManager() {
           <TextArea label="Default: what the customer receives" value={form.what_you_receive} onChange={(v) => setForm({ ...form, what_you_receive: v })} full />
           <TextArea label="Default conditions (optional)" value={form.conditions} onChange={(v) => setForm({ ...form, conditions: v })} full />
 
+          <div className="sm:col-span-2 rounded-xl border border-accent/25 bg-accent-pale/25 p-4">
+            <p className="text-xs font-semibold text-accent-bright">Arabic Translations (Optional)</p>
+            <p className="mt-0.5 text-[11px] text-ink-soft">Shown on the customer site when switched to Arabic. Leave blank to use automatic Arabic fallbacks.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2" dir="rtl">
+              <TextField label="الاسم بالعربي (Name AR)" value={form.name_ar} onChange={(v) => setForm({ ...form, name_ar: v })} maxLength={140} required={false} />
+              <TextField label="المدة بالعربي (Duration AR)" value={form.duration_ar} onChange={(v) => setForm({ ...form, duration_ar: v })} maxLength={80} required={false} />
+              <TextField label="وصف مختصر بالعربي (Short description AR)" value={form.short_description_ar} onChange={(v) => setForm({ ...form, short_description_ar: v })} full maxLength={240} required={false} />
+              <TextArea label="الوصف الكامل بالعربي (Description AR)" value={form.description_ar} onChange={(v) => setForm({ ...form, description_ar: v })} full />
+              <TextField label="وقت التنفيذ بالعربي (Fulfillment time AR)" value={form.fulfillment_time_ar} onChange={(v) => setForm({ ...form, fulfillment_time_ar: v })} full maxLength={160} required={false} />
+              <TextArea label="اللي هتستلمه بالعربي (What you receive AR)" value={form.what_you_receive_ar} onChange={(v) => setForm({ ...form, what_you_receive_ar: v })} full />
+              <TextArea label="الشروط بالعربي (Conditions AR)" value={form.conditions_ar} onChange={(v) => setForm({ ...form, conditions_ar: v })} full />
+            </div>
+          </div>
+
           <div className="sm:col-span-2 mt-2 rounded-xl border border-line-strong bg-recessed/50 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-medium text-accent">Subscription options</p><h3 className="mt-0.5 text-base font-semibold text-ink">Plans under this product</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-ink-soft">Optional. Add any number of plans. Each plan can have its own name, EGP price, description, duration and delivery details. Customers choose from a dropdown on the product page.</p></div><button type="button" onClick={addVariant} className="btn-secondary px-3.5 py-2 text-xs">+ Add option</button></div>
 
@@ -250,6 +312,18 @@ export function ProductsManager() {
                   <TextField label="Fulfillment time" value={variant.fulfillment_time} onChange={(v) => updateVariant(index, { fulfillment_time: v })} full maxLength={120} />
                   <TextArea label="What this plan includes" value={variant.what_you_receive} onChange={(v) => updateVariant(index, { what_you_receive: v })} full />
                   <TextArea label="Plan conditions (optional)" value={variant.conditions} onChange={(v) => updateVariant(index, { conditions: v })} full />
+                  <div className="sm:col-span-2 rounded-lg border border-accent/20 bg-accent-pale/20 p-3">
+                    <p className="text-[11px] font-semibold text-accent-bright">Arabic Translations (Optional)</p>
+                    <div className="mt-2 grid gap-2.5 sm:grid-cols-2" dir="rtl">
+                      <TextField label="اسم الخيار بالعربي" value={variant.name_ar} onChange={(v) => updateVariant(index, { name_ar: v })} maxLength={120} required={false} />
+                      <TextField label="المدة بالعربي" value={variant.duration_ar} onChange={(v) => updateVariant(index, { duration_ar: v })} maxLength={80} required={false} />
+                      <TextField label="وصف مختصر بالعربي" value={variant.short_description_ar} onChange={(v) => updateVariant(index, { short_description_ar: v })} full maxLength={240} required={false} />
+                      <TextArea label="الوصف الكامل بالعربي" value={variant.description_ar} onChange={(v) => updateVariant(index, { description_ar: v })} full />
+                      <TextField label="وقت التنفيذ بالعربي" value={variant.fulfillment_time_ar} onChange={(v) => updateVariant(index, { fulfillment_time_ar: v })} full maxLength={160} required={false} />
+                      <TextArea label="محتويات الخيار بالعربي" value={variant.what_you_receive_ar} onChange={(v) => updateVariant(index, { what_you_receive_ar: v })} full />
+                      <TextArea label="الشروط بالعربي" value={variant.conditions_ar} onChange={(v) => updateVariant(index, { conditions_ar: v })} full />
+                    </div>
+                  </div>
                   <label className="flex items-center gap-2 text-sm font-medium text-ink"><input type="checkbox" checked={variant.active} onChange={(e) => updateVariant(index, { active: e.target.checked })} /> Active option</label>
                 </div>
               </div>

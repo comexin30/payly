@@ -59,7 +59,7 @@ export default async function AccountDashboardPage() {
         <div className="card mt-4 p-8 text-center">
           <p className="text-sm text-ink-soft">{isAr ? 'لسه معملتش أي طلبات.' : "You haven't placed any orders yet."}</p>
           <Link href="/services" className="btn-primary mt-4">
-            {isAr ? 'تصفح الاشتراكات' : 'Browse subscriptions'}
+            {isAr ? 'تصفح المنتجات' : 'Browse catalog'}
           </Link>
         </div>
       ) : (

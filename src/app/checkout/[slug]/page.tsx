@@ -7,6 +7,7 @@ import { CheckoutForm } from '@/components/CheckoutForm';
 import { CustomerAccountType } from '@/lib/types';
 import { getServerLocale } from '@/lib/i18n/server';
 import { translateAccountType } from '@/lib/i18n/messages';
+import { localizeProduct, localizeVariant } from '@/lib/i18n/localize';
 
 export const metadata = { title: 'Checkout', robots: { index: false, follow: false } };
 
@@ -24,9 +25,11 @@ export default async function CheckoutPage({
 
   const variants = (product.variants ?? []).filter((variant) => variant.active);
   const selectedVariant = variants.find((variant) => variant.id === query.variant) ?? variants[0] ?? null;
+  const localizedProduct = localizeProduct(product, locale);
+  const localizedVariant = selectedVariant ? localizeVariant(selectedVariant, product, locale) : null;
   const price = selectedVariant?.price_egp ?? product.price_egp;
-  const duration = selectedVariant?.duration ?? product.duration;
-  const fulfillmentTime = selectedVariant?.fulfillment_time ?? product.fulfillment_time;
+  const duration = localizedVariant?.duration ?? localizedProduct.duration;
+  const fulfillmentTime = localizedVariant?.fulfillment_time ?? localizedProduct.fulfillment_time;
 
   const fulfillmentType = product.account_fulfillment_type ?? 'both';
   const initialAccountType: CustomerAccountType | null =
@@ -61,8 +64,8 @@ export default async function CheckoutPage({
               </h1>
               <p className="mt-2.5 max-w-md text-sm leading-6 text-ink-soft">
                 {isAr
-                  ? 'حوّل محلياً عبر InstaPay أو Telda. فريقنا بيراجع كل تحويل يدوياً قبل التسليم.'
-                  : 'Transfer locally via InstaPay or Telda. A person reviews every payment before your subscription is delivered.'}
+                  ? 'حوّل محلياً عبر InstaPay أو Telda. فريقنا بيراجع كل تحويل يدوياً قبل تسليم طلبك.'
+                  : 'Transfer locally via InstaPay or Telda. A person reviews every payment before your order is delivered.'}
               </p>
             </div>
 
@@ -70,14 +73,14 @@ export default async function CheckoutPage({
               <div className="flex items-center gap-4">
                 <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-[#F5F2EB]">
                   {product.image_url ? (
-                    <Image src={product.image_url} alt={product.name} fill sizes="56px" className="object-contain p-2" />
+                    <Image src={product.image_url} alt={localizedProduct.name} fill sizes="56px" className="object-contain p-2" />
                   ) : (
-                    <span className="font-display text-2xl font-semibold text-[#0B0C0E]">{product.name.charAt(0)}</span>
+                    <span className="font-display text-2xl font-semibold text-[#0B0C0E]">{localizedProduct.name.charAt(0)}</span>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-ink">{product.name}</p>
-                  {selectedVariant && <p className="mt-0.5 text-xs font-semibold text-accent">{selectedVariant.name}</p>}
+                  <p className="truncate text-base font-semibold text-ink">{localizedProduct.name}</p>
+                  {localizedVariant && <p className="mt-0.5 text-xs font-semibold text-accent">{localizedVariant.name}</p>}
                   <p className="mt-0.5 text-xs text-ink-soft">{duration} — {fulfillmentTime}</p>
                   <p className="mt-1 text-lg font-bold text-ink tabular">{formatEGP(price, locale)}</p>
                 </div>
@@ -95,9 +98,9 @@ export default async function CheckoutPage({
               {variants.length > 1 && (
                 <p className="mt-3 rounded-lg border border-line bg-recessed/50 px-3.5 py-2.5 text-xs leading-5 text-ink-soft">
                   {isAr ? (
-                    <>الباقة المختارة: <strong className="font-semibold text-ink">{selectedVariant?.name}</strong>. ارجع لصفحة المنتج لو حابب تغيّرها.</>
+                    <>الاختيار المحدد: <strong className="font-semibold text-ink">{localizedVariant?.name}</strong>. ارجع لصفحة المنتج لو حابب تغيّره.</>
                   ) : (
-                    <>Selected plan: <strong className="font-semibold text-ink">{selectedVariant?.name}</strong>. Return to the product page to switch plans.</>
+                    <>Selected option: <strong className="font-semibold text-ink">{localizedVariant?.name}</strong>. Return to the product page to switch options.</>
                   )}
                 </p>
               )}

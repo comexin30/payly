@@ -22,7 +22,7 @@ export default async function NotFound() {
             {isAr ? 'الرجوع للرئيسية' : 'Go home'}
           </Link>
           <Link href="/services" className="btn-secondary">
-            {isAr ? 'تصفح الاشتراكات' : 'Browse subscriptions'}
+            {isAr ? 'تصفح المنتجات' : 'Browse catalog'}
           </Link>
         </div>
       </div>

@@ -133,7 +133,8 @@ function resolveReplyTo(): string {
     cleanEnv(process.env.EMAIL_FROM) ||
     cleanEnv(process.env.FROM_EMAIL) ||
     cleanEnv(process.env.RESEND_FROM) ||
-    cleanEnv(process.env.RESEND_FROM_EMAIL);
+    cleanEnv(process.env.RESEND_FROM_EMAIL) ||
+    'Payly <orders@paylyegp.store>';
   const match = from.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   if (match && !/paylyegp\.store$/i.test(match[0])) {
     return match[0];
@@ -151,7 +152,8 @@ function resolveEmailProvider():
     cleanEnv(process.env.EMAIL_FROM) ||
     cleanEnv(process.env.FROM_EMAIL) ||
     cleanEnv(process.env.RESEND_FROM) ||
-    cleanEnv(process.env.RESEND_FROM_EMAIL);
+    cleanEnv(process.env.RESEND_FROM_EMAIL) ||
+    'Payly <orders@paylyegp.store>';
 
   if (providerName !== 'resend') {
     return {

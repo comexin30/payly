@@ -9,6 +9,7 @@ export default async function AccountDashboardLayout({ children }: { children: R
   const isAr = locale === 'ar';
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/account/login');
+  if (!user.email_confirmed_at) redirect('/account/login?error=unverified');
 
   return (
     <div className="container-page py-6 sm:py-8">

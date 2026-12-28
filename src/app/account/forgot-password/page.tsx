@@ -19,15 +19,28 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    const supabase = createClient();
-    const redirectTo = getPasswordResetRedirectUrl();
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-    setSubmitting(false);
-    if (resetError) {
-      setError(isAr ? 'مقدرناش نبعت إيميل الاستعادة، جرب تاني.' : 'Could not send the reset email. Please try again.');
-      return;
+    try {
+      const supabase = createClient();
+      const redirectTo = getPasswordResetRedirectUrl();
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+      if (resetError) {
+        console.error('password reset email failed', resetError.message);
+        setError(resetError.message || (isAr ? 'مقدرناش نبعت إيميل الاستعادة، جرب تاني.' : 'Could not send the reset email. Please try again.'));
+        return;
+      }
+      setSent(true);
+    } catch (err) {
+      console.error('password reset threw', err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'مقدرناش نبعت إيميل الاستعادة، جرب تاني.'
+          : 'Could not send the reset email. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
     }
-    setSent(true);
   }
 
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
@@ -32,7 +32,6 @@ export function Navbar({ brandName }: { brandName: string }) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const pathname = usePathname();
   const open = openForPath === pathname;
-  const router = useRouter();
   const menuId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -49,19 +48,24 @@ export function Navbar({ brandName }: { brandName: string }) {
     const supabase = supabaseRef.current;
 
     supabase.auth.getUser().then(({ data }) => {
-      if (mounted) setUserEmail(data.user?.email ?? null);
+      if (mounted) {
+        const confirmed = Boolean(data.user?.email_confirmed_at);
+        setUserEmail(confirmed ? data.user?.email ?? null : null);
+      }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setUserEmail(session?.user?.email ?? null);
-      router.refresh();
+      if (mounted) {
+        const confirmed = Boolean(session?.user?.email_confirmed_at);
+        setUserEmail(confirmed ? session?.user?.email ?? null : null);
+      }
     });
 
     return () => {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

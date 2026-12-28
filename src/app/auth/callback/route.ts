@@ -17,16 +17,24 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
 const ALLOWED_ORIGINS_HOSTS = new Set([
   'paylyegp.store',
   'www.paylyegp.store',
-  'payly-snowy.vercel.app',
   'localhost',
   '127.0.0.1',
 ]);
 
 function resolveRedirectOrigin(request: NextRequest): string {
-  if (ALLOWED_ORIGINS_HOSTS.has(request.nextUrl.hostname)) {
+  const incomingHost = request.nextUrl.hostname;
+  if (ALLOWED_ORIGINS_HOSTS.has(incomingHost)) {
     return request.nextUrl.origin;
   }
-  return getAuthSiteUrl();
+  try {
+    const configured = getAuthSiteUrl();
+    if (new URL(configured).hostname === incomingHost) {
+      return request.nextUrl.origin;
+    }
+    return configured;
+  } catch {
+    return getAuthSiteUrl();
+  }
 }
 
 // Prevent email security scanners/prefetchers sending HEAD probes from falling

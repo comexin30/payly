@@ -99,10 +99,16 @@ export async function proxy(request: NextRequest) {
     return withCsp(NextResponse.redirect(loginUrl), csp);
   }
 
-  if (request.nextUrl.pathname.startsWith('/account/dashboard') && !user) {
-    const loginUrl = new URL('/account/login', request.url);
-    loginUrl.searchParams.set('next', request.nextUrl.pathname);
-    return withCsp(NextResponse.redirect(loginUrl), csp);
+  if (request.nextUrl.pathname.startsWith('/account/dashboard')) {
+    if (!user) {
+      const loginUrl = new URL('/account/login', request.url);
+      loginUrl.searchParams.set('next', request.nextUrl.pathname);
+      return withCsp(NextResponse.redirect(loginUrl), csp);
+    }
+    if (!user.email_confirmed_at) {
+      const loginUrl = new URL('/account/login?error=unverified', request.url);
+      return withCsp(NextResponse.redirect(loginUrl), csp);
+    }
   }
 
   return withCsp(response, csp);

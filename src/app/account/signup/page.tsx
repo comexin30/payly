@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { getSignupRedirectUrl } from '@/lib/authRedirect';
@@ -12,7 +12,6 @@ import { useLocale } from '@/components/LocaleProvider';
 function SignupPageInner() {
   const { locale } = useLocale();
   const isAr = locale === 'ar';
-  const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
 
@@ -23,53 +22,120 @@ function SignupPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    setResendMessage(null);
+    setResendError(null);
 
-    const cleanWhatsapp = whatsapp.replace(/\D/g, '');
-    if (cleanWhatsapp && !/^\d{6,15}$/.test(cleanWhatsapp)) {
-      setError(isAr ? 'رقم الواتساب لازم يكون 6 إلى 15 رقم أو سيبه فاضي.' : 'WhatsApp must contain 6–15 digits, or be left blank.');
-      setSubmitting(false);
-      return;
-    }
-
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName.trim(), whatsapp: cleanWhatsapp },
-        emailRedirectTo: getSignupRedirectUrl(safeRedirectPath(searchParams.get('next'), '/account/dashboard')),
-      },
-    });
-
-    if (signUpError) {
-      setError(signUpError.message);
-      setSubmitting(false);
-      return;
-    }
-
-    const isConfirmed = Boolean(
-      data.user?.email_confirmed_at ||
-      (data.user as { confirmed_at?: string | null } | null)?.confirmed_at
-    );
-
-    // Never allow an unverified user to continue straight into the dashboard
-    // even if Supabase returned a session before email confirmation.
-    if (!data.session || !isConfirmed) {
-      if (data.session) {
-        await supabase.auth.signOut();
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanWhatsapp = whatsapp.replace(/\D/g, '');
+      if (cleanWhatsapp && !/^\d{6,15}$/.test(cleanWhatsapp)) {
+        setError(isAr ? 'رقم الواتساب لازم يكون 6 إلى 15 رقم أو سيبه فاضي.' : 'WhatsApp must contain 6–15 digits, or be left blank.');
+        return;
       }
-      setNeedsConfirmation(true);
-      setSubmitting(false);
-      return;
-    }
 
-    const next = safeRedirectPath(searchParams.get('next'), '/account/dashboard');
-    router.push(next);
-    router.refresh();
+      const nextPath = safeRedirectPath(searchParams.get('next'), '/account/dashboard');
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: { full_name: fullName.trim(), whatsapp: cleanWhatsapp },
+          emailRedirectTo: getSignupRedirectUrl(nextPath),
+        },
+      });
+
+      if (signUpError) {
+        console.error('signup failed', signUpError.message);
+        setError(signUpError.message);
+        return;
+      }
+
+      // Supabase returns a user with empty identities array when email already exists
+      // (with email confirmations enabled) instead of throwing an error.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setError(
+          isAr
+            ? 'في حساب مسجل بالإيميل ده فعلاً. سجّل دخول أو استخدم نسيت كلمة السر.'
+            : 'An account with this email already exists. Please sign in or reset your password.'
+        );
+        return;
+      }
+
+      const isConfirmed = Boolean(
+        data.user?.email_confirmed_at ||
+        (data.user as { confirmed_at?: string | null } | null)?.confirmed_at
+      );
+
+      // Never allow an unverified user to continue straight into the dashboard
+      // even if Supabase returned a session before email confirmation.
+      if (!data.session || !isConfirmed) {
+        if (data.session) {
+          await supabase.auth.signOut();
+        }
+        setEmail(cleanEmail);
+        setNeedsConfirmation(true);
+        return;
+      }
+
+      window.location.assign(nextPath);
+    } catch (err) {
+      console.error('signup threw', err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'حصل خطأ أثناء إنشاء الحساب، جرب تاني.'
+          : 'Could not create your account. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return;
+    setResending(true);
+    setResendMessage(null);
+    setResendError(null);
+    try {
+      const nextPath = safeRedirectPath(searchParams.get('next'), '/account/dashboard');
+      const { error: resendErr } = await supabase.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: getSignupRedirectUrl(nextPath),
+        },
+      });
+      if (resendErr) {
+        console.error('signup resend failed', resendErr.message);
+        setResendError(resendErr.message);
+        return;
+      }
+      setResendMessage(
+        isAr
+          ? 'تم إعادة إرسال رابط التأكيد. راجع إيميلك ومجلد الـ Spam.'
+          : 'Confirmation email resent! Please check your inbox and spam folder.'
+      );
+    } catch (err) {
+      console.error('signup resend threw', err);
+      setResendError(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'مقدرناش نعيد إرسال الإيميل حالياً.'
+          : 'Could not resend confirmation email right now.'
+      );
+    } finally {
+      setResending(false);
+    }
   }
 
   if (needsConfirmation) {
@@ -84,7 +150,27 @@ function SignupPageInner() {
               ? `بعتنالك رابط تأكيد على ${email}. أكّد إيميلك وبعدها سجّل دخول.`
               : `We sent a confirmation link to ${email}. Confirm your address, then sign in below.`}
           </p>
-          <Link href="/account/login" className="btn-primary mt-6 w-full">
+          {resendMessage && (
+            <p role="status" className="mt-4 rounded-lg border border-accent/35 bg-accent-pale px-3 py-2 text-xs text-accent-bright">
+              {resendMessage}
+            </p>
+          )}
+          {resendError && (
+            <p role="alert" className="mt-4 rounded-lg border border-danger/25 bg-danger-bg px-3 py-2 text-xs text-danger">
+              {resendError}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            className="btn-secondary mt-5 w-full disabled:opacity-60"
+          >
+            {resending
+              ? isAr ? 'جاري الإرسال…' : 'Sending…'
+              : isAr ? 'إعادة إرسال رابط التأكيد' : 'Resend confirmation email'}
+          </button>
+          <Link href="/account/login" className="btn-primary mt-3 w-full">
             {isAr ? 'روح لصفحة الدخول' : 'Go to sign in'}
           </Link>
         </div>

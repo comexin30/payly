@@ -1,13 +1,12 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { safeRedirectPath } from '@/lib/safeRedirect';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
 
 function AdminLoginPageInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
 
@@ -21,33 +20,40 @@ function AdminLoginPageInner() {
     setSubmitting(true);
     setError(null);
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) {
-      setError('Invalid email or password.');
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError) {
+        setError('Invalid email or password.');
+        return;
+      }
+
+      const adminCheck = await fetch('/api/admin/session', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+
+      if (!adminCheck.ok) {
+        const body = await adminCheck.json().catch(() => ({}));
+        await supabase.auth.signOut();
+        setError(
+          body.error ??
+            'This account is valid, but it is not authorized as a Payly administrator.'
+        );
+        return;
+      }
+
+      const next = safeRedirectPath(searchParams.get('next'), '/admin/dashboard');
+      window.location.assign(next);
+    } catch (err) {
+      console.error('admin login threw', err);
+      setError(err instanceof Error ? err.message : 'Could not sign in.');
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    const adminCheck = await fetch('/api/admin/session', {
-      method: 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-    });
-
-    if (!adminCheck.ok) {
-      const body = await adminCheck.json().catch(() => ({}));
-      await supabase.auth.signOut();
-      setError(
-        body.error ??
-          'This account is valid, but it is not authorized as a Payly administrator.'
-      );
-      setSubmitting(false);
-      return;
-    }
-
-    const next = safeRedirectPath(searchParams.get('next'), '/admin/dashboard');
-    router.replace(next);
-    router.refresh();
   }
 
   return (

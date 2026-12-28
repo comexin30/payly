@@ -1,9 +1,10 @@
 'use client';
 
-import { Suspense, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { getSignupRedirectUrl } from '@/lib/authRedirect';
 import { safeRedirectPath } from '@/lib/safeRedirect';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
 import { useLocale } from '@/components/LocaleProvider';
@@ -11,7 +12,6 @@ import { useLocale } from '@/components/LocaleProvider';
 function CustomerLoginPageInner() {
   const { locale } = useLocale();
   const isAr = locale === 'ar';
-  const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
 
@@ -19,7 +19,12 @@ function CustomerLoginPageInner() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showResend, setShowResend] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const callbackError = searchParams.get('error');
+  const nextPath = safeRedirectPath(searchParams.get('next'), '/account/dashboard');
+
   const callbackMessage =
     callbackError === 'expired_link'
       ? isAr
@@ -29,31 +34,114 @@ function CustomerLoginPageInner() {
       ? isAr
         ? 'رابط الدخول ده غير صالح.'
         : 'That sign-in link is invalid.'
+      : callbackError === 'unverified'
+      ? isAr
+        ? 'لازم تأكد إيميلك الأول قبل ما تدخل على حسابك. راجع بريدك ومجلد الـ Spam.'
+        : 'Please verify your email address before accessing your account. Check your inbox and spam folder.'
       : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getUser().then(({ data }) => {
+      if (cancelled) return;
+      if (data.user?.email_confirmed_at) {
+        window.location.assign(nextPath);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, nextPath]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    setResendMessage(null);
+    setShowResend(false);
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) {
-      if (/email not confirmed/i.test(signInError.message)) {
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (signInError) {
+        if (/email not confirmed/i.test(signInError.message)) {
+          setShowResend(true);
+          setError(
+            isAr
+              ? 'لازم تأكد إيميلك الأول من رابط التفعيل اللي بعتناهولك على الإيميل (راجع الـ Spam كمان).'
+              : 'Please confirm your email address using the link in your inbox (check spam too) before signing in.'
+          );
+        } else {
+          setError(isAr ? 'الإيميل أو الباسورد غلط.' : 'Invalid email or password.');
+        }
+        return;
+      }
+
+      const isConfirmed = Boolean(
+        data.user?.email_confirmed_at ||
+        (data.user as { confirmed_at?: string | null } | null)?.confirmed_at
+      );
+
+      if (!isConfirmed) {
+        await supabase.auth.signOut();
+        setShowResend(true);
         setError(
           isAr
-            ? 'لازم تأكد إيميلك الأول من رابط التفعيل اللي بعتناهولك على الإيميل (راجع الـ Spam كمان).'
-            : 'Please confirm your email address using the link in your inbox (check spam too) before signing in.'
+            ? 'لازم تأكد إيميلك الأول قبل ما تسجّل دخول. اضغط على إعادة إرسال رابط التأكيد.'
+            : 'Please verify your email address before signing in. Use the button below to resend the confirmation email.'
         );
-      } else {
-        setError(isAr ? 'الإيميل أو الباسورد غلط.' : 'Invalid email or password.');
+        return;
       }
+
+      window.location.assign(nextPath);
+    } catch (err) {
+      console.error('login threw', err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'حصل خطأ أثناء تسجيل الدخول، جرب تاني.'
+          : 'Could not sign in. Please try again.'
+      );
+    } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError(isAr ? 'اكتب إيميلك الأول.' : 'Enter your email address first.');
       return;
     }
-
-    const next = safeRedirectPath(searchParams.get('next'), '/account/dashboard');
-    router.push(next);
-    router.refresh();
+    setResending(true);
+    setResendMessage(null);
+    setError(null);
+    try {
+      const { error: resendErr } = await supabase.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+        options: { emailRedirectTo: getSignupRedirectUrl(nextPath) },
+      });
+      if (resendErr) {
+        console.error('login resend failed', resendErr.message);
+        setError(resendErr.message);
+        return;
+      }
+      setResendMessage(
+        isAr
+          ? 'تم إرسال رابط تأكيد جديد. راجع بريدك ومجلد الـ Spam.'
+          : 'Confirmation email resent! Check your inbox and spam folder.'
+      );
+    } catch (err) {
+      console.error('login resend threw', err);
+      setError(err instanceof Error ? err.message : 'Could not resend confirmation email.');
+    } finally {
+      setResending(false);
+    }
   }
 
   return (
@@ -109,7 +197,26 @@ function CustomerLoginPageInner() {
             </p>
           )}
 
-          <button type="submit" disabled={submitting} className="btn-primary mt-6 w-full py-2.5">
+          {resendMessage && (
+            <p role="status" className="mt-3 rounded-lg border border-accent/35 bg-accent-pale px-3 py-2 text-xs text-accent-bright">
+              {resendMessage}
+            </p>
+          )}
+
+          {(showResend || callbackError === 'unverified') && (
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              className="btn-secondary mt-3 w-full py-2 text-xs disabled:opacity-60"
+            >
+              {resending
+                ? isAr ? 'جاري الإرسال…' : 'Sending…'
+                : isAr ? 'إعادة إرسال رابط التأكيد' : 'Resend confirmation email'}
+            </button>
+          )}
+
+          <button type="submit" disabled={submitting} className="btn-primary mt-6 w-full py-2.5 disabled:opacity-60">
             {submitting ? (isAr ? 'جاري الدخول…' : 'Signing in…') : (isAr ? 'دخول' : 'Sign in')}
           </button>
 

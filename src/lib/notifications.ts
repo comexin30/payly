@@ -123,6 +123,24 @@ function cleanEnv(value: string | undefined): string {
   return trimmed;
 }
 
+function resolveReplyTo(): string {
+  const configured =
+    cleanEnv(process.env.EMAIL_REPLY_TO) ||
+    cleanEnv(process.env.SUPPORT_EMAIL);
+  if (configured) return configured;
+
+  const from =
+    cleanEnv(process.env.EMAIL_FROM) ||
+    cleanEnv(process.env.FROM_EMAIL) ||
+    cleanEnv(process.env.RESEND_FROM) ||
+    cleanEnv(process.env.RESEND_FROM_EMAIL);
+  const match = from.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (match && !/paylyegp\.store$/i.test(match[0])) {
+    return match[0];
+  }
+  return 'support@paylyegp.store';
+}
+
 /** Resolves the configured provider directly from runtime env vars (no stale null cache). */
 function resolveEmailProvider():
   | { provider: EmailProvider; error?: undefined }
@@ -176,7 +194,7 @@ export async function notify(event: NotificationEvent): Promise<boolean> {
   }
 
   try {
-    await resolved.provider.send({ to: event.to, subject, html, text });
+    await resolved.provider.send({ to: event.to, subject, html, text, replyTo: resolveReplyTo() });
     return true;
   } catch (err) {
     // Notification failures must never break the underlying order/payment
@@ -198,7 +216,7 @@ export async function sendProductRequestAddedEmail({
   couponCode: string;
 }): Promise<{ sent: boolean; reason?: 'not_configured' | 'send_failed'; error?: string }> {
   const resolved = resolveEmailProvider();
-  const subject = "Your requested item is now live on Payly — here's 15% off!";
+  const subject = `Your requested item is now live on Payly (${productName})`;
   const storeUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://paylyegp.store').replace(/\/+$/, '');
 
   const text = [
@@ -265,7 +283,7 @@ export async function sendProductRequestAddedEmail({
   }
 
   try {
-    await resolved.provider.send({ to, subject, html, text });
+    await resolved.provider.send({ to, subject, html, text, replyTo: resolveReplyTo() });
     return { sent: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { EmailMessage, EmailProvider } from './provider';
 
 /**
@@ -10,19 +11,31 @@ export function createResendProvider(apiKey: string, from: string): EmailProvide
   return {
     name: 'resend',
     async send(message: EmailMessage) {
+      const payload: Record<string, unknown> = {
+        from,
+        to: message.to,
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
+        headers: {
+          // Prevents Gmail from grouping unrelated transactional messages into one thread
+          // and lowers spam/auto-threading heuristics.
+          'X-Entity-Ref-ID': randomUUID(),
+          ...(message.headers ?? {}),
+        },
+      };
+
+      if (message.replyTo) {
+        payload.reply_to = message.replyTo;
+      }
+
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from,
-          to: message.to,
-          subject: message.subject,
-          html: message.html,
-          text: message.text,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {

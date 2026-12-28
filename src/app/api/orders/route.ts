@@ -309,6 +309,13 @@ export async function POST(req: NextRequest) {
       // brand-new order, so remove it rather than leaving a phantom cancelled
       // order behind after a coupon race/expiry.
       await supabase.from('orders').delete().eq('id', order.id);
+      const errMsg = redemptionError.message ?? '';
+      if (errMsg.includes('coupon_email_mismatch')) {
+        return NextResponse.json({ error: 'This coupon is tied to a different email address.' }, { status: 400 });
+      }
+      if (errMsg.includes('coupon_usage_limit') || errMsg.includes('coupon_customer_limit')) {
+        return NextResponse.json({ error: 'This coupon has already been used.' }, { status: 409 });
+      }
       return NextResponse.json({ error: 'This coupon could not be reserved. Please refresh and try again.' }, { status: 409 });
     }
   }

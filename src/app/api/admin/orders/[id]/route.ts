@@ -21,76 +21,61 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const supabase = createAdminClient();
 
-  const { data: order, error: findError } = await supabase
-    .from('orders')
-    .select('id, order_number')
-    .eq('id', id)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc('admin_delete_order', {
+    p_actor: session.userId,
+    p_order_id: id,
+  });
 
-  if (findError) {
-    console.error('admin delete order lookup failed', findError.message);
-    return NextResponse.json({ error: 'Could not look up order.' }, { status: 500 });
-  }
-  if (!order) {
-    return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
-  }
+  if (error) {
+    console.error('admin delete order rpc failed', {
+      orderId: id,
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
 
-  // Collect any payment screenshot storage paths before deleting payment rows
-  const { data: payments } = await supabase
-    .from('payments')
-    .select('screenshot_path')
-    .eq('order_id', id);
+    if (error.code === '42883' || error.code === 'PGRST202') {
+      return NextResponse.json(
+        {
+          error:
+            'Database update required: run RUN_THIS_IN_SUPABASE_0024.sql in Supabase SQL Editor to enable order deletion (order_status_history trigger currently blocks deletes).',
+        },
+        { status: 500 }
+      );
+    }
 
-  const screenshotPaths = (payments ?? [])
-    .map((p) => (typeof p.screenshot_path === 'string' ? p.screenshot_path : null))
-    .filter((p): p is string => Boolean(p));
+    if (error.message?.includes('order_not_found')) {
+      return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+    }
 
-  // Unlink support tickets (nullable FK)
-  await supabase.from('support_tickets').update({ order_id: null }).eq('order_id', id);
+    if (error.message?.includes('not_authorized')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
 
-  // Clean up analytics events linked to this order (best-effort if table/col exists)
-  const { error: analyticsError } = await supabase.from('analytics_events').delete().eq('order_id', id);
-  if (analyticsError && analyticsError.code !== '42P01' && analyticsError.code !== '42703') {
-    console.error('admin delete order analytics cleanup failed', analyticsError.message);
-  }
-
-  // Remove refunds first because refunds.order_id is ON DELETE RESTRICT
-  const { error: refundError } = await supabase.from('refunds').delete().eq('order_id', id);
-  if (refundError && refundError.code !== '42P01') {
-    console.error('admin delete order refunds cleanup failed', refundError.message);
-    return NextResponse.json({ error: 'Could not remove linked refund records.' }, { status: 500 });
+    return NextResponse.json(
+      { error: `Could not delete order: ${error.message}` },
+      { status: 500 }
+    );
   }
 
-  // Explicitly remove remaining child rows (safe even when ON DELETE CASCADE is present)
-  await supabase.from('coupon_redemptions').delete().eq('order_id', id);
-  await supabase.from('referrals').delete().eq('referred_order_id', id);
-  await supabase.from('reviews').delete().eq('order_id', id);
-  await supabase.from('fulfillments').delete().eq('order_id', id);
-  await supabase.from('order_status_history').delete().eq('order_id', id);
-  await supabase.from('payments').delete().eq('order_id', id);
+  const payload = (data ?? {}) as { order_number?: string; screenshot_paths?: string[] };
+  const orderNumber = typeof payload.order_number === 'string' ? payload.order_number : undefined;
+  const screenshotPaths = Array.isArray(payload.screenshot_paths)
+    ? payload.screenshot_paths.filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+    : [];
 
-  const { data: deleted, error: deleteError } = await supabase
-    .from('orders')
-    .delete()
-    .eq('id', id)
-    .select('id, order_number')
-    .maybeSingle();
-
-  if (deleteError) {
-    console.error('admin delete order failed', deleteError.message);
-    return NextResponse.json({ error: 'Could not delete order.' }, { status: 500 });
-  }
-  if (!deleted) {
-    return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
-  }
-
-  // Best-effort cleanup of uploaded payment screenshots
+  // Best-effort cleanup of uploaded payment screenshots — never fails the delete response.
   if (screenshotPaths.length > 0) {
-    const { error: storageError } = await supabase.storage
-      .from('payment-screenshots')
-      .remove(screenshotPaths);
-    if (storageError) {
-      console.error('admin delete order screenshot cleanup failed', storageError.message);
+    try {
+      const { error: storageError } = await supabase.storage
+        .from('payment-screenshots')
+        .remove(screenshotPaths);
+      if (storageError) {
+        console.error('admin delete order screenshot cleanup failed', storageError.message);
+      }
+    } catch (storageErr) {
+      console.error('admin delete order screenshot cleanup threw', storageErr);
     }
   }
 
@@ -98,5 +83,5 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   revalidatePath('/admin/dashboard/orders');
   revalidatePath('/admin/dashboard/analytics');
 
-  return NextResponse.json({ ok: true, order_number: deleted.order_number });
+  return NextResponse.json({ ok: true, order_number: orderNumber });
 }

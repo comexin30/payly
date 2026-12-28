@@ -5,6 +5,7 @@ import { formatEGP, formatDate } from '@/lib/format';
 import { Order } from '@/lib/types';
 import { cairoDayBoundaryUtc } from '@/lib/timezone';
 
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin overview', robots: { index: false, follow: false } };
 
 async function getOverview() {

@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { formatEGP } from '@/lib/format';
 import { cairoDayBoundaryUtc } from '@/lib/timezone';
 
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Analytics', robots: { index: false, follow: false } };
 const PAID = new Set(['payment_confirmed', 'processing', 'fulfilled', 'completed']);
 const CHUNK = 1000;

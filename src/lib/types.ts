@@ -266,6 +266,7 @@ export interface Coupon {
   expires_at: string | null;
   max_redemptions: number | null;
   per_customer_limit: number | null;
+  restricted_email?: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -301,5 +302,10 @@ export interface ProductRequest {
   details: string | null;
   contact_info: string | null;
   status: 'new' | 'reviewed' | 'added';
+  coupon_code?: string | null;
+  coupon_id?: string | null;
+  email_sent_at?: string | null;
+  email_sent_to?: string | null;
+  email_error?: string | null;
   created_at: string;
 }

@@ -5,6 +5,7 @@ import { Fulfillment, Order, OrderStatus, Payment, PaymentMethod, Product, Refun
 import { cairoDayBoundaryUtc } from '@/lib/timezone';
 import { ORDER_STATUSES } from '@/lib/orderStatus';
 
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Orders', robots: { index: false, follow: false } };
 const PAGE_SIZE = 25;
 

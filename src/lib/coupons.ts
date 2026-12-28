@@ -47,6 +47,27 @@ export async function quoteCoupon({
     };
   }
 
+  if (coupon.restricted_email && String(coupon.restricted_email).trim() !== '') {
+    const allowed = String(coupon.restricted_email).trim().toLowerCase();
+    const provided = customerEmail?.trim().toLowerCase() ?? '';
+    if (!provided) {
+      return {
+        valid: false,
+        discountEgp: 0,
+        totalEgp: subtotalEgp,
+        message: 'Enter your email address first to use this personal coupon.',
+      };
+    }
+    if (provided !== allowed) {
+      return {
+        valid: false,
+        discountEgp: 0,
+        totalEgp: subtotalEgp,
+        message: 'This coupon is tied to a different email address.',
+      };
+    }
+  }
+
   if (coupon.max_redemptions) {
     const { count } = await supabase
       .from('coupon_redemptions')

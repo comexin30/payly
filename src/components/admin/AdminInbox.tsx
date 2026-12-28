@@ -17,7 +17,8 @@ export function AdminInbox() {
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ kind: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+  const [updatingRequestId, setUpdatingRequestId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const activeIdRef = useRef<string | null>(null);
 
@@ -133,9 +134,9 @@ export function AdminInbox() {
     return () => window.clearInterval(id);
   }, [unavailable, loadConversations, loadRequests, loadThread]);
 
-  function flash(text: string) {
-    setToast(text);
-    window.setTimeout(() => setToast((cur) => (cur === text ? null : cur)), 3500);
+  function flash(text: string, kind: 'ok' | 'warn' | 'err' = 'ok') {
+    setToast({ kind, text });
+    window.setTimeout(() => setToast((cur) => (cur?.text === text ? null : cur)), kind === 'ok' ? 6000 : 9000);
   }
 
   async function selectConversation(id: string) {
@@ -214,17 +215,39 @@ export function AdminInbox() {
     }
   }
 
-  async function updateRequestStatus(id: string, status: ProductRequest['status']) {
-    const res = await fetch(`/api/admin/product-requests/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) {
-      setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-      flash('Request status updated.');
-    } else {
-      setError('Could not update request status.');
+  async function updateRequestStatus(id: string, status: ProductRequest['status'], retryEmail = false) {
+    setUpdatingRequestId(id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/product-requests/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, retryEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.error ?? 'Could not update request status.';
+        setError(msg);
+        flash(msg, 'err');
+        return;
+      }
+      if (data.request) {
+        setRequests((prev) => prev.map((r) => (r.id === id ? (data.request as ProductRequest) : r)));
+      } else {
+        setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      }
+
+      if (data.warning) {
+        flash(String(data.warning), 'warn');
+      } else if (data.message) {
+        flash(String(data.message), 'ok');
+      } else {
+        flash('Request status updated.', 'ok');
+      }
+    } catch {
+      flash('Network error while updating request.', 'err');
+    } finally {
+      setUpdatingRequestId(null);
     }
   }
 
@@ -253,8 +276,17 @@ export function AdminInbox() {
           </p>
         </div>
         {toast && (
-          <span className="rounded-lg border border-accent/40 bg-accent-pale px-3 py-1.5 text-xs font-semibold text-accent-bright">
-            {toast}
+          <span
+            role={toast.kind === 'err' ? 'alert' : 'status'}
+            className={`max-w-lg rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+              toast.kind === 'err'
+                ? 'border-danger/40 bg-danger-bg text-danger'
+                : toast.kind === 'warn'
+                ? 'border-gold/45 bg-gold-light text-gold'
+                : 'border-accent/40 bg-accent-pale text-accent-bright'
+            }`}
+          >
+            {toast.text}
           </span>
         )}
       </div>
@@ -445,13 +477,14 @@ export function AdminInbox() {
         </div>
       ) : (
         <div className="card mt-5 overflow-x-auto">
-          <table className="w-full min-w-[680px] text-sm">
+          <table className="w-full min-w-[780px] text-sm">
             <thead className="bg-recessed text-left text-xs uppercase tracking-wide text-ink-muted">
               <tr>
                 <th className="px-4 py-3">Requested App / Product</th>
                 <th className="px-4 py-3">Details / Notes</th>
                 <th className="px-4 py-3">Contact</th>
                 <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Reward / Email</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -459,51 +492,97 @@ export function AdminInbox() {
             <tbody className="divide-y divide-line">
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-ink-soft">
+                  <td colSpan={7} className="px-4 py-6 text-center text-ink-soft">
                     Loading…
                   </td>
                 </tr>
               )}
               {!loading && requests.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-ink-soft">
+                  <td colSpan={7} className="px-4 py-6 text-center text-ink-soft">
                     No product requests yet.
                   </td>
                 </tr>
               )}
               {!loading &&
-                requests.map((req) => (
-                  <tr key={req.id}>
-                    <td className="px-4 py-3 font-semibold text-ink">{req.product_name}</td>
-                    <td className="max-w-xs px-4 py-3 text-xs text-ink-soft whitespace-pre-wrap">
-                      {req.details || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-ink-soft">{req.contact_info || '—'}</td>
-                    <td className="px-4 py-3 text-xs text-ink-muted">
-                      {new Date(req.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <select
-                        value={req.status}
-                        onChange={(e) => updateRequestStatus(req.id, e.target.value as ProductRequest['status'])}
-                        className="rounded-lg border border-line bg-recessed px-2 py-1 text-xs text-ink"
-                      >
-                        <option value="new">New</option>
-                        <option value="reviewed">Reviewed</option>
-                        <option value="added">Added</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => deleteRequest(req.id)}
-                        className="text-xs font-semibold text-danger hover:underline"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                requests.map((req) => {
+                  const busy = updatingRequestId === req.id;
+                  return (
+                    <tr key={req.id}>
+                      <td className="px-4 py-3 font-semibold text-ink">{req.product_name}</td>
+                      <td className="max-w-xs px-4 py-3 text-xs text-ink-soft whitespace-pre-wrap">
+                        {req.details || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-ink-soft">{req.contact_info || '—'}</td>
+                      <td className="px-4 py-3 text-xs text-ink-muted">
+                        {new Date(req.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        {req.coupon_code ? (
+                          <div className="space-y-1">
+                            <span className="inline-block rounded border border-accent/35 bg-accent-pale px-2 py-0.5 font-mono text-[11px] font-semibold text-accent-bright">
+                              {req.coupon_code}
+                            </span>
+                            {req.email_sent_at ? (
+                              <span
+                                title={`Sent to ${req.email_sent_to ?? 'user'} on ${new Date(req.email_sent_at).toLocaleString()}`}
+                                className="block text-[11px] font-medium text-emerald-400"
+                              >
+                                Email sent
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  title={req.email_error ?? 'Email was not sent'}
+                                  className="text-[11px] font-medium text-gold"
+                                >
+                                  Email failed
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => updateRequestStatus(req.id, 'added', true)}
+                                  className="text-[11px] font-semibold text-accent underline hover:text-accent-bright disabled:opacity-60"
+                                >
+                                  Retry email
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-ink-muted">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col gap-1">
+                          <select
+                            value={req.status}
+                            disabled={busy}
+                            onChange={(e) => updateRequestStatus(req.id, e.target.value as ProductRequest['status'])}
+                            className="rounded-lg border border-line bg-recessed px-2 py-1 text-xs text-ink disabled:opacity-60"
+                          >
+                            <option value="new">New</option>
+                            <option value="reviewed">Reviewed</option>
+                            <option value="added">Added</option>
+                          </select>
+                          {busy && (
+                            <span className="text-[10px] text-accent">Saving &amp; sending…</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => deleteRequest(req.id)}
+                          className="text-xs font-semibold text-danger hover:underline disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>

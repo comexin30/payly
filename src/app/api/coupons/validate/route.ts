@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient as createServerClient } from '@/lib/supabase/server';
 import { quoteCoupon } from '@/lib/coupons';
 import { computeOrderTotal } from '@/lib/pricing';
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
@@ -45,8 +46,19 @@ export async function POST(req: NextRequest) {
     if (firstVariant) unitPrice = Number(firstVariant.price_egp);
   }
 
+  let email = parsed.data.email;
+  if (!email) {
+    try {
+      const sessionClient = await createServerClient();
+      const { data: { user } } = await sessionClient.auth.getUser();
+      if (user?.email) email = user.email;
+    } catch {
+      // Guest validation without email remains allowed for non-restricted coupons.
+    }
+  }
+
   const subtotal = computeOrderTotal(unitPrice, parsed.data.quantity);
-  const quote = await quoteCoupon({ code: parsed.data.code, subtotalEgp: subtotal, customerEmail: parsed.data.email });
+  const quote = await quoteCoupon({ code: parsed.data.code, subtotalEgp: subtotal, customerEmail: email });
   if (!quote.valid) return NextResponse.json({ error: quote.message }, { status: 400 });
   return NextResponse.json({ code: quote.code, subtotal_egp: subtotal, discount_egp: quote.discountEgp, total_egp: quote.totalEgp });
 }

@@ -119,7 +119,7 @@ function getProvider(): EmailProvider | null {
 
   const providerName = process.env.EMAIL_PROVIDER ?? 'resend';
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
+  const from = process.env.EMAIL_FROM || process.env.FROM_EMAIL;
 
   if (providerName === 'resend' && apiKey && from) {
     cachedProvider = createResendProvider(apiKey, from);
@@ -160,5 +160,93 @@ export async function notify(event: NotificationEvent): Promise<boolean> {
     // a logged false result rather than throwing.
     console.error(`[notify] failed to send via ${provider.name}:`, err);
     return false;
+  }
+}
+
+export async function sendProductRequestAddedEmail({
+  to,
+  productName,
+  couponCode,
+}: {
+  to: string;
+  productName: string;
+  couponCode: string;
+}): Promise<{ sent: boolean; reason?: 'not_configured' | 'send_failed'; error?: string }> {
+  const provider = getProvider();
+  const subject = "Your requested item is now live on Payly — here's 15% off!";
+  const storeUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://payly-snowy.vercel.app').replace(/\/+$/, '');
+
+  const text = [
+    'Hi there,',
+    '',
+    `Thanks for suggesting "${productName}" on Payly — good news, it's now live in our store!`,
+    '',
+    `As a thank-you, here is your personal 15% off coupon code: ${couponCode}`,
+    `This coupon is valid for one-time use on your email address (${to}).`,
+    '',
+    `Visit Payly: ${storeUrl}`,
+    '',
+    '—',
+    `شكراً لاقتراحك "${productName}" على Payly — دلوقتي المنتج بقى متاح في المتجر!`,
+    `كهدية شكر ليك، ده كود خصم 15% خاص بيك: ${couponCode} (صالح للاستخدام مرة واحدة فقط على إيميلك).`,
+    `تصفح المتجر: ${storeUrl}`,
+  ].join('\n');
+
+  const html = `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#090A0D;font-family:Arial,Helvetica,sans-serif;color:#F3EFE6;">
+    <div style="max-width:540px;margin:0 auto;background:#111318;border:1px solid rgba(212,175,106,0.28);border-radius:16px;overflow:hidden;">
+      <div style="padding:24px 28px;border-bottom:1px solid rgba(255,255,255,0.08);background:#050608;">
+        <p style="margin:0;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#D4AF6A;font-weight:700;">Payly</p>
+        <h1 style="margin:10px 0 0;font-size:22px;line-height:1.3;color:#F3EFE6;">Your requested item is now live!</h1>
+      </div>
+      <div style="padding:28px;">
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#D7D2C7;">
+          Thank you for suggesting <strong style="color:#F3EFE6;">${escapeHtml(productName)}</strong> on Payly. We've just added it to our digital marketplace!
+        </p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#D7D2C7;">
+          As a thank-you, here is your exclusive <strong style="color:#D4AF6A;">15% off</strong> coupon code — valid for <strong style="color:#F3EFE6;">one-time use</strong> on your account/email (${escapeHtml(to)}):
+        </p>
+        <div style="margin:0 0 22px;padding:18px;text-align:center;background:#181B22;border:1px dashed #D4AF6A;border-radius:12px;">
+          <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#B8B2A6;">Your 15% off coupon</p>
+          <p style="margin:0;font-size:26px;font-weight:700;letter-spacing:0.12em;color:#D4AF6A;">${escapeHtml(couponCode)}</p>
+        </div>
+        <div style="text-align:center;margin:0 0 26px;">
+          <a href="${escapeHtml(storeUrl)}" style="display:inline-block;background:#D4AF6A;color:#0B0C0E;text-decoration:none;font-weight:700;font-size:14px;padding:12px 26px;border-radius:10px;">
+            Visit Payly Store
+          </a>
+        </div>
+        <div dir="rtl" style="margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,0.08);text-align:right;font-size:13px;line-height:1.7;color:#B8B2A6;">
+          <p style="margin:0 0 6px;color:#F3EFE6;font-weight:700;">شكراً لاقتراحك!</p>
+          <p style="margin:0;">
+            المنتج اللي اقترحته (<strong style="color:#F3EFE6;">${escapeHtml(productName)}</strong>) بقى متاح دلوقتي على Payly. استخدم كود الخصم <strong style="color:#D4AF6A;">${escapeHtml(couponCode)}</strong> لخصم <strong style="color:#D4AF6A;">15%</strong> لمرة واحدة فقط على إيميلك.
+          </p>
+        </div>
+      </div>
+      <div style="padding:16px 28px;border-top:1px solid rgba(255,255,255,0.06);background:#0B0C0E;font-size:11px;color:#8E8A82;text-align:center;">
+        Digital subscriptions, accounts &amp; in-game top-ups · Local EGP payments via InstaPay &amp; Telda
+      </div>
+    </div>
+  </body>
+</html>`;
+
+  if (!provider) {
+    console.warn(
+      `[notify] EMAIL DELIVERY DISABLED (missing RESEND_API_KEY or EMAIL_FROM/FROM_EMAIL) — would have emailed ${to}: "${subject}" (${couponCode})`
+    );
+    return {
+      sent: false,
+      reason: 'not_configured',
+      error: 'Email provider not configured. Add RESEND_API_KEY and EMAIL_FROM (or FROM_EMAIL) to your environment variables.',
+    };
+  }
+
+  try {
+    await provider.send({ to, subject, html, text });
+    return { sent: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[notify] failed to send product request added email via ${provider.name}:`, message);
+    return { sent: false, reason: 'send_failed', error: message };
   }
 }

@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { formatDate } from '@/lib/format';
 import { SupportReplyForm } from '@/components/SupportReplyForm';
+import { getServerLocale } from '@/lib/i18n/server';
+import { translateSupportStatus } from '@/lib/i18n/messages';
 
 export const metadata: Metadata = { title: 'My support tickets', robots: { index: false, follow: false } };
 
@@ -24,18 +26,9 @@ interface TicketRow {
   support_messages: TicketMessageRow[];
 }
 
-const STATUS_LABEL: Record<TicketRow['status'], string> = {
-  open: 'Open',
-  in_progress: 'In progress',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
-
 export default async function AccountSupportPage() {
-  // Bound to the visitor's own session cookie — RLS
-  // (support_tickets_owner_or_admin) scopes this to tickets tied to their
-  // customer_id or matching email; there is no ID taken from the request.
-  const supabase = await createClient();
+  const [supabase, locale] = await Promise.all([createClient(), getServerLocale()]);
+  const isAr = locale === 'ar';
   const { data, error } = await supabase
     .from('support_tickets')
     .select(
@@ -49,20 +42,25 @@ export default async function AccountSupportPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold text-ink">My support tickets</h1>
-        <Link
-          href="/support"
-          className="btn-primary px-4 py-2 text-sm"
-        >
-          New message
+        <h1 className="font-display text-2xl font-semibold text-ink">
+          {isAr ? 'تذاكر الدعم بتاعتي' : 'My support tickets'}
+        </h1>
+        <Link href="/support" className="btn-primary px-4 py-2 text-sm">
+          {isAr ? 'رسالة جديدة' : 'New message'}
         </Link>
       </div>
 
       {error ? (
-        <div role="alert" className="mt-8 rounded-xl border border-danger/30 bg-danger-bg p-6 text-sm text-danger">We couldn&apos;t load your support messages right now. Please refresh or contact support from the public support page.</div>
+        <div role="alert" className="mt-8 rounded-xl border border-danger/30 bg-danger-bg p-6 text-sm text-danger">
+          {isAr
+            ? 'مقدرناش نحمّل رسايل الدعم دلوقتي. حدّث الصفحة أو كلمنا من صفحة الدعم.'
+            : "We couldn't load your support messages right now. Please refresh or contact support from the public support page."}
+        </div>
       ) : tickets.length === 0 ? (
         <div className="card mt-8 p-8 text-center">
-          <p className="text-sm text-ink-soft">You haven&apos;t contacted support yet.</p>
+          <p className="text-sm text-ink-soft">
+            {isAr ? 'لسه متواصلتش مع الدعم.' : "You haven't contacted support yet."}
+          </p>
         </div>
       ) : (
         <div className="mt-6 space-y-4">
@@ -70,11 +68,11 @@ export default async function AccountSupportPage() {
             <div id={`ticket-${ticket.id}`} key={ticket.id} className="card scroll-mt-24 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-ink-muted tabular">
-                  {formatDate(ticket.created_at)}
-                  {ticket.order ? ` · Order ${ticket.order.order_number}` : ''}
+                  {formatDate(ticket.created_at, locale)}
+                  {ticket.order ? ` · ${isAr ? `طلب ${ticket.order.order_number}` : `Order ${ticket.order.order_number}`}` : ''}
                 </span>
                 <span className="rounded-md border border-line bg-recessed px-2.5 py-0.5 text-xs font-medium text-ink">
-                  {STATUS_LABEL[ticket.status]}
+                  {translateSupportStatus(ticket.status, locale)}
                 </span>
               </div>
               <div className="mt-3 space-y-2">
@@ -87,8 +85,8 @@ export default async function AccountSupportPage() {
                         : 'rounded-lg border border-line bg-recessed/70 p-4'
                     }
                   >
-                    <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">
-                      {m.sender_type === 'admin' ? 'Our reply' : 'You'} · {formatDate(m.created_at)}
+                    <p className="text-xs font-medium text-ink-soft">
+                      {m.sender_type === 'admin' ? (isAr ? 'ردنا' : 'Our reply') : (isAr ? 'أنت' : 'You')} · {formatDate(m.created_at, locale)}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{m.message}</p>
                   </div>

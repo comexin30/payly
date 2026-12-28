@@ -1,57 +1,100 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale } from '@/components/LocaleProvider';
 
 const FAQ_ITEMS = [
   {
     id: 'safety-password',
-    question: 'Is this safe for my account / do you need my password?',
-    answer:
-      'For New account orders, we prepare and deliver ready-to-use subscription access—you never share any personal password. For Activate on my current account orders, we use official invite links or guided activation wherever possible and never request your password unless a specific app requires manual setup. Whenever a product supports both options, you can pick whichever you prefer.',
+    en: {
+      question: 'Is this safe for my account / do you need my password?',
+      answer:
+        'For New account orders, we prepare and deliver ready-to-use subscription access—you never share any personal password. For Activate on my current account orders, we use official invite links or guided activation wherever possible and never request your password unless a specific app requires manual setup. Whenever a product supports both options, you can pick whichever you prefer.',
+    },
+    ar: {
+      question: 'الموضوع آمن على حسابي؟ وهل هتحتاجوا الباسورد بتاعي؟',
+      answer:
+        'لو اخترت "حساب جديد"، بنجهزلك اشتراك جاهز وتستلم بياناته فوراً من غير ما تشارك باسوردك الشخصي خالص. ولو اخترت "تفعيل على حسابي الحالي"، بنشتغل غالباً بروابط دعوة رسمية أو تفعيل مباشر، ومش بنطلب الباسورد إلا لو تطبيق معين بيحتاج تفعيل يدوي. والمنتجات اللي بتدعم الاختيارين تقدر تختار منها اللي يريحك.',
+    },
   },
   {
     id: 'verification-time',
-    question: 'How long does manual verification take?',
-    answer:
-      'Most transfers are reviewed and confirmed within 15–30 minutes during working hours (12 PM – 12 AM Cairo time). After you submit your InstaPay or Telda reference number, you can follow every update live on your order tracking page.',
+    en: {
+      question: 'How long does manual verification take?',
+      answer:
+        'Most transfers are reviewed and confirmed within 15–30 minutes during working hours (12 PM – 12 AM Cairo time). After you submit your InstaPay or Telda reference number, you can follow every update live on your order tracking page.',
+    },
+    ar: {
+      question: 'مراجعة التحويل بتاخد وقت قد إيه؟',
+      answer:
+        'في أغلب الأوقات التحويل بيتراجع ويتأكد في خلال 15 إلى 30 دقيقة أثناء مواعيد العمل (من 12 الظهر لحد 12 بالليل بتوقيت القاهرة). وأول ما تبعت رقم مرجع InstaPay أو Telda تقدر تتابع حالة طلبك خطوة بخطوة.',
+    },
   },
   {
     id: 'stops-working',
-    question: 'What happens if my subscription stops working early?',
-    answer:
-      'Reach out on WhatsApp or through the Support page with your order number right away. Our team checks the order and arranges a fix, replacement, or eligible refund in line with our Refund Policy.',
+    en: {
+      question: 'What happens if my subscription stops working early?',
+      answer:
+        'Reach out on WhatsApp or through the Support page with your order number right away. Our team checks the order and arranges a fix, replacement, or eligible refund in line with our Refund Policy.',
+    },
+    ar: {
+      question: 'إيه اللي بيحصل لو الاشتراك وقف قبل ميعاده؟',
+      answer:
+        'كلّمنـا فوراً على واتساب أو من صفحة الدعم ومعاك رقم طلبك. فريقنا بيراجع الطلب وبيحل المشكلة أو يعوّضك ببديل أو استرجاع للمبلغ حسب سياسة الاسترجاع.',
+    },
   },
   {
     id: 'auto-charge',
-    question: 'Will I be auto-charged next month?',
-    answer:
-      'Never. Payly only accepts one-time manual transfers in EGP via InstaPay or Telda. We never store a credit or debit card and never auto-renew any subscription.',
+    en: {
+      question: 'Will I be auto-charged next month?',
+      answer:
+        'Never. Payly only accepts one-time manual transfers in EGP via InstaPay or Telda. We never store a credit or debit card and never auto-renew any subscription.',
+    },
+    ar: {
+      question: 'هل هيتخصم مني تلقائي الشهر الجاي؟',
+      answer:
+        'أبداً. Payly بيقبل بس تحويلات يدوية لمرة واحدة بالجنيه عبر InstaPay أو Telda. مش بنحفظ بيانات أي كارت ومفيش أي تجديد تلقائي.',
+    },
   },
   {
     id: 'payment-methods',
-    question: 'Which payment methods are accepted (InstaPay, Telda, etc.)?',
-    answer:
-      'We currently accept manual EGP transfers via InstaPay and Telda. You see the exact fixed EGP total and verified recipient details before you transfer.',
+    en: {
+      question: 'Which payment methods are accepted (InstaPay, Telda, etc.)?',
+      answer:
+        'We currently accept manual EGP transfers via InstaPay and Telda. You see the exact fixed EGP total and verified recipient details before you transfer.',
+    },
+    ar: {
+      question: 'إيه طرق الدفع المتاحة عندكم (InstaPay، Telda، إلخ)؟',
+      answer:
+        'حالياً بنقبل التحويلات اليدوية بالجنيه المصري عن طريق InstaPay و Telda. وبتشوف المبلغ النهائي الثابت وبيانات المستلم قبل ما تحوّل.',
+    },
   },
 ];
 
 export function FaqAccordion() {
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
   const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0].id);
 
   return (
     <section id="faq" className="container-page py-12 sm:py-16">
       <div className="grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
         <div>
-          <p className="section-kicker">Questions &amp; answers</p>
-          <h2 className="section-title mt-1.5">Frequently asked questions</h2>
+          <p className="section-kicker">{isAr ? 'أسئلة شائعة' : 'Questions & answers'}</p>
+          <h2 className="section-title mt-1.5">
+            {isAr ? 'الأسئلة اللي بتتكرر' : 'Frequently asked questions'}
+          </h2>
           <p className="mt-3 max-w-sm text-sm leading-6 text-ink-soft">
-            Clear details on how manual verification, account access, and local EGP payments work on Payly.
+            {isAr
+              ? 'إجابات واضحة عن الأمان، وقت المراجعة، وطريقة الدفع بالجنيه على Payly.'
+              : 'Clear details on how manual verification, account access, and local EGP payments work on Payly.'}
           </p>
         </div>
 
         <div className="space-y-3">
           {FAQ_ITEMS.map((item) => {
             const isOpen = openId === item.id;
+            const copy = isAr ? item.ar : item.en;
             return (
               <div
                 key={item.id}
@@ -66,10 +109,10 @@ export function FaqAccordion() {
                   aria-expanded={isOpen}
                   aria-controls={`faq-panel-${item.id}`}
                   onClick={() => setOpenId(isOpen ? null : item.id)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start"
                 >
                   <span className={`text-sm font-semibold transition ${isOpen ? 'text-accent-bright' : 'text-ink'}`}>
-                    {item.question}
+                    {copy.question}
                   </span>
                   <span
                     aria-hidden="true"
@@ -87,7 +130,7 @@ export function FaqAccordion() {
                     id={`faq-panel-${item.id}`}
                     className="border-t border-line px-5 py-4 text-sm leading-6 text-ink-soft"
                   >
-                    {item.answer}
+                    {copy.answer}
                   </div>
                 )}
               </div>

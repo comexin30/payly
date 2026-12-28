@@ -2,9 +2,11 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AccountLogoutButton } from '@/components/account/AccountLogoutButton';
 import { AccountSidebarLinks } from '@/components/account/AccountSidebarLinks';
+import { getServerLocale } from '@/lib/i18n/server';
 
 export default async function AccountDashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
+  const [supabase, locale] = await Promise.all([createClient(), getServerLocale()]);
+  const isAr = locale === 'ar';
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/account/login');
 
@@ -17,8 +19,8 @@ export default async function AccountDashboardLayout({ children }: { children: R
               {(user.email?.[0] ?? 'U').toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-ink">My account</p>
-              <p className="truncate text-[11px] text-ink-soft">{user.email}</p>
+              <p className="text-xs font-semibold text-ink">{isAr ? 'حسابي' : 'My account'}</p>
+              <p className="truncate text-[11px] text-ink-soft" dir="ltr">{user.email}</p>
             </div>
           </div>
           <AccountSidebarLinks />

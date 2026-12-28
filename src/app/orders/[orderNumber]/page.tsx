@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getServerLocale } from '@/lib/i18n/server';
 
 export const metadata = {
   title: 'Secure order tracking',
@@ -6,7 +7,9 @@ export const metadata = {
 };
 
 export default async function LegacyOrderPage({ params }: { params: Promise<{ orderNumber: string }> }) {
-  const { orderNumber } = await params;
+  const [{ orderNumber }, locale] = await Promise.all([params, getServerLocale()]);
+  const isAr = locale === 'ar';
+
   return (
     <div className="container-page py-12 sm:py-16">
       <div className="card mx-auto max-w-xl p-6 text-center sm:p-8">
@@ -16,11 +19,19 @@ export default async function LegacyOrderPage({ params }: { params: Promise<{ or
             <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
           </svg>
         </div>
-        <h1 className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em] text-ink">Use secure order tracking</h1>
+        <h1 className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
+          {isAr ? 'استخدم التتبع الآمن للطلب' : 'Use secure order tracking'}
+        </h1>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
-          For privacy, Payly no longer accepts customer emails in order URLs. Look up order <strong className="font-semibold text-ink tabular">{orderNumber}</strong> through the secure tracking form instead.
+          {isAr ? (
+            <>حفاظاً على خصوصيتك، Payly مابقاش يقبل الإيميل في رابط الطلب. ابحث عن طلب رقم <strong className="font-semibold text-ink tabular">{orderNumber}</strong> من نموذج التتبع الآمن.</>
+          ) : (
+            <>For privacy, Payly no longer accepts customer emails in order URLs. Look up order <strong className="font-semibold text-ink tabular">{orderNumber}</strong> through the secure tracking form instead.</>
+          )}
         </p>
-        <Link href="/orders" className="btn-primary mt-6">Track my order</Link>
+        <Link href="/orders" className="btn-primary mt-6">
+          {isAr ? 'تتبع طلبي' : 'Track my order'}
+        </Link>
       </div>
     </div>
   );

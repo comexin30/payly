@@ -1,4 +1,6 @@
-import { OrderStatus, ORDER_STATUS_LABEL } from '@/lib/types';
+import { OrderStatus } from '@/lib/types';
+import { translateOrderStatus } from '@/lib/i18n/messages';
+import type { Locale } from '@/lib/i18n/types';
 import clsx from 'clsx';
 
 const STYLES: Record<OrderStatus, string> = {
@@ -12,7 +14,7 @@ const STYLES: Record<OrderStatus, string> = {
   refunded: 'border-danger/30 bg-danger-bg text-danger',
 };
 
-export function StatusBadge({ status }: { status: OrderStatus }) {
+export function StatusBadge({ status, locale = 'en' }: { status: OrderStatus; locale?: Locale }) {
   return (
     <span
       className={clsx(
@@ -20,7 +22,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
         STYLES[status]
       )}
     >
-      {ORDER_STATUS_LABEL[status]}
+      {translateOrderStatus(status, locale)}
     </span>
   );
 }

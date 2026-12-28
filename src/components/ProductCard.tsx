@@ -2,8 +2,19 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Product } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
+import { translateCategory } from '@/lib/i18n/messages';
+import type { Locale } from '@/lib/i18n/types';
 
-export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
+export function ProductCard({
+  product,
+  compact = false,
+  locale = 'en',
+}: {
+  product: Product;
+  compact?: boolean;
+  locale?: Locale;
+}) {
+  const isAr = locale === 'ar';
   const activeOptions = (product.variants ?? []).filter((variant) => variant.active);
   const hasOptions = activeOptions.length > 0;
   const displayPrice = hasOptions
@@ -32,14 +43,16 @@ export function ProductCard({ product, compact = false }: { product: Product; co
           </span>
         )}
         {product.featured && (
-          <span className="absolute left-3 top-3 rounded-md bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">
-            Popular
+          <span className="absolute start-3 top-3 rounded-md bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">
+            {isAr ? 'الأكثر طلباً' : 'Popular'}
           </span>
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="text-xs font-medium text-ink-muted">{product.category || 'Subscription'}</p>
+        <p className="text-xs font-medium text-ink-muted">
+          {translateCategory(product.category || 'Others', locale)}
+        </p>
         <h3 className="mt-1 font-display text-xl font-semibold leading-tight tracking-[-0.02em] text-ink transition-colors group-hover:text-accent-bright">
           {product.name}
         </h3>
@@ -49,15 +62,17 @@ export function ProductCard({ product, compact = false }: { product: Product; co
           <div className="min-w-0">
             <p className="text-[11px] text-ink-muted">
               {hasOptions
-                ? `From (${activeOptions.length} ${activeOptions.length === 1 ? 'plan' : 'plans'})`
+                ? isAr
+                  ? `يبدأ من (${activeOptions.length} ${activeOptions.length === 1 ? 'باقة' : 'باقات'})`
+                  : `From (${activeOptions.length} ${activeOptions.length === 1 ? 'plan' : 'plans'})`
                 : product.duration}
             </p>
             <p className="mt-0.5 text-lg font-bold leading-none tracking-tight text-ink tabular">
-              {formatEGP(displayPrice)}
+              {formatEGP(displayPrice, locale)}
             </p>
           </div>
           <span className="shrink-0 text-xs font-semibold text-accent transition-colors group-hover:text-accent-bright group-hover:underline">
-            {hasOptions ? 'View plans' : 'Select'}
+            {hasOptions ? (isAr ? 'عرض الباقات' : 'View plans') : (isAr ? 'اختار' : 'Select')}
           </span>
         </div>
       </div>

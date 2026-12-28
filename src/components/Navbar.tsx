@@ -5,12 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
-
-const LINKS = [
-  { href: '/', label: 'Home' },
-  { href: '/services', label: 'Subscriptions' },
-  { href: '/support', label: 'Support' },
-];
+import { useLocale } from '@/components/LocaleProvider';
 
 function SearchIcon() {
   return (
@@ -31,6 +26,8 @@ function UserIcon() {
 }
 
 export function Navbar({ brandName }: { brandName: string }) {
+  const { locale, setLocale, isAdmin } = useLocale();
+  const isAr = locale === 'ar';
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const pathname = usePathname();
@@ -40,6 +37,12 @@ export function Navbar({ brandName }: { brandName: string }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const supabaseRef = useRef(createClient());
+
+  const links = [
+    { href: '/', label: isAr ? 'الرئيسية' : 'Home' },
+    { href: '/services', label: isAr ? 'الاشتراكات' : 'Subscriptions' },
+    { href: '/support', label: isAr ? 'الدعم' : 'Support' },
+  ];
 
   useEffect(() => {
     let mounted = true;
@@ -75,13 +78,17 @@ export function Navbar({ brandName }: { brandName: string }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-obsidian/90 backdrop-blur-md">
-      <div className="container-page flex h-[68px] items-center justify-between gap-4">
-        <Link href="/" className="group flex shrink-0 items-center transition hover:opacity-85" aria-label={`${brandName} home`}>
+      <div className="container-page flex h-[68px] items-center justify-between gap-3 sm:gap-4">
+        <Link
+          href="/"
+          className="group flex shrink-0 items-center transition hover:opacity-85"
+          aria-label={isAr ? `${brandName} الرئيسية` : `${brandName} home`}
+        >
           <PaylyWordmark variant="gold" className="h-7 w-auto" label={brandName} />
         </Link>
 
-        <nav aria-label="Main" className="hidden h-full items-center gap-7 text-[13px] font-medium sm:flex">
-          {LINKS.map((link) => {
+        <nav aria-label={isAr ? 'التنقل الرئيسي' : 'Main'} className="hidden h-full items-center gap-7 text-[13px] font-medium sm:flex">
+          {links.map((link) => {
             const active = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
             return (
               <Link
@@ -100,10 +107,21 @@ export function Navbar({ brandName }: { brandName: string }) {
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={() => setLocale(isAr ? 'en' : 'ar')}
+              aria-label={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-accent/35 bg-accent-pale/70 px-2.5 text-xs font-semibold text-accent-bright transition hover:border-accent hover:bg-accent hover:text-on-accent"
+            >
+              {isAr ? 'EN' : 'عربي'}
+            </button>
+          )}
+
           <Link
             href="/orders"
-            aria-label="Track an order"
+            aria-label={isAr ? 'تتبع طلبك' : 'Track an order'}
             className={`hidden items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition sm:inline-flex ${
               pathname?.startsWith('/orders')
                 ? 'border-accent/40 bg-accent-pale/60 text-accent-ink'
@@ -111,18 +129,18 @@ export function Navbar({ brandName }: { brandName: string }) {
             }`}
           >
             <SearchIcon />
-            <span>Track order</span>
+            <span>{isAr ? 'تتبع طلبك' : 'Track order'}</span>
           </Link>
 
           {userEmail ? (
             <Link
               href="/account/dashboard"
-              aria-label="Open your dashboard"
-              title={`Dashboard (${userEmail})`}
+              aria-label={isAr ? 'افتح حسابك' : 'Open your dashboard'}
+              title={isAr ? `حسابي (${userEmail})` : `Dashboard (${userEmail})`}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-accent/35 bg-accent-pale text-accent-bright transition hover:bg-accent hover:text-on-accent"
             >
               <UserIcon />
-              <span className="sr-only">Dashboard</span>
+              <span className="sr-only">{isAr ? 'حسابي' : 'Dashboard'}</span>
             </Link>
           ) : (
             <>
@@ -130,13 +148,13 @@ export function Navbar({ brandName }: { brandName: string }) {
                 href="/account/login"
                 className="hidden rounded-lg px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-recessed/70 hover:text-ink sm:inline-flex"
               >
-                Sign in
+                {isAr ? 'دخول' : 'Sign in'}
               </Link>
               <Link
                 href="/account/signup"
                 className="btn-primary hidden px-3.5 py-2 text-xs sm:inline-flex"
               >
-                Sign up
+                {isAr ? 'حساب جديد' : 'Sign up'}
               </Link>
             </>
           )}
@@ -147,7 +165,7 @@ export function Navbar({ brandName }: { brandName: string }) {
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-ink transition hover:bg-recessed/60 sm:hidden"
             aria-expanded={open}
             aria-controls={menuId}
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? (isAr ? 'اقفل القائمة' : 'Close menu') : (isAr ? 'افتح القائمة' : 'Open menu')}
             onClick={() => setOpenForPath((v) => (v === pathname ? null : pathname))}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -159,8 +177,8 @@ export function Navbar({ brandName }: { brandName: string }) {
 
       {open && (
         <div id={menuId} ref={panelRef} className="border-t border-line bg-obsidian sm:hidden">
-          <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3 text-sm">
-            {LINKS.map((link) => {
+          <nav aria-label={isAr ? 'القائمة' : 'Mobile'} className="container-page flex flex-col gap-1 py-3 text-sm">
+            {links.map((link) => {
               const active = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
               return (
                 <Link
@@ -169,7 +187,7 @@ export function Navbar({ brandName }: { brandName: string }) {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setOpenForPath(null)}
                   className={`rounded-lg px-3 py-2.5 font-medium transition ${
-                    active ? 'bg-accent-pale text-accent-ink font-semibold' : 'text-ink-soft hover:bg-recessed/60 hover:text-ink'
+                    active ? 'bg-accent-pale font-semibold text-accent-ink' : 'text-ink-soft hover:bg-recessed/60 hover:text-ink'
                   }`}
                 >
                   {link.label}
@@ -181,21 +199,25 @@ export function Navbar({ brandName }: { brandName: string }) {
               aria-current={pathname === '/orders' ? 'page' : undefined}
               onClick={() => setOpenForPath(null)}
               className={`flex items-center gap-2 rounded-lg px-3 py-2.5 font-medium transition ${
-                pathname === '/orders' ? 'bg-accent-pale text-accent-ink font-semibold' : 'text-ink-soft hover:bg-recessed/60 hover:text-ink'
+                pathname === '/orders' ? 'bg-accent-pale font-semibold text-accent-ink' : 'text-ink-soft hover:bg-recessed/60 hover:text-ink'
               }`}
             >
               <SearchIcon />
-              Track an order
+              {isAr ? 'تتبع طلبك' : 'Track an order'}
             </Link>
             <div className="mt-2 border-t border-line pt-3">
               {userEmail ? (
                 <Link href="/account/dashboard" onClick={() => setOpenForPath(null)} className="btn-dark w-full gap-2 py-2.5">
-                  <UserIcon /> Dashboard
+                  <UserIcon /> {isAr ? 'حسابي' : 'Dashboard'}
                 </Link>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  <Link href="/account/login" onClick={() => setOpenForPath(null)} className="btn-secondary py-2.5 text-xs">Sign in</Link>
-                  <Link href="/account/signup" onClick={() => setOpenForPath(null)} className="btn-primary py-2.5 text-xs">Sign up</Link>
+                  <Link href="/account/login" onClick={() => setOpenForPath(null)} className="btn-secondary py-2.5 text-xs">
+                    {isAr ? 'دخول' : 'Sign in'}
+                  </Link>
+                  <Link href="/account/signup" onClick={() => setOpenForPath(null)} className="btn-primary py-2.5 text-xs">
+                    {isAr ? 'حساب جديد' : 'Sign up'}
+                  </Link>
                 </div>
               )}
             </div>

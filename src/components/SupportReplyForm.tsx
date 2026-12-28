@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/LocaleProvider';
 
 export function SupportReplyForm({ ticketId }: { ticketId: string }) {
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
   const router = useRouter();
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -23,7 +26,7 @@ export function SupportReplyForm({ ticketId }: { ticketId: string }) {
 
     if (!res.ok) {
       const data = await res.json().catch(() => null);
-      setError(data?.error ?? 'Could not send your reply. Please try again.');
+      setError(data?.error ?? (isAr ? 'مقدرناش نبعت ردك، جرب تاني.' : 'Could not send your reply. Please try again.'));
       setSubmitting(false);
       return;
     }
@@ -36,14 +39,14 @@ export function SupportReplyForm({ ticketId }: { ticketId: string }) {
   return (
     <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
       <label htmlFor={`reply-${ticketId}`} className="sr-only">
-        Reply to this ticket
+        {isAr ? 'رد على التذكرة' : 'Reply to this ticket'}
       </label>
       <textarea
         id={`reply-${ticketId}`}
         rows={2}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        placeholder="Write a reply…"
+        placeholder={isAr ? 'اكتب ردك…' : 'Write a reply…'}
         className="input flex-1"
       />
       <button
@@ -51,7 +54,7 @@ export function SupportReplyForm({ ticketId }: { ticketId: string }) {
         disabled={submitting || !message.trim()}
         className="btn-primary px-4 py-2 text-sm disabled:opacity-60"
       >
-        {submitting ? 'Sending…' : 'Reply'}
+        {submitting ? (isAr ? 'جاري الإرسال…' : 'Sending…') : (isAr ? 'رد' : 'Reply')}
       </button>
       {error && (
         <p role="alert" className="text-xs text-danger sm:basis-full">

@@ -2,8 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { useLocale } from '@/components/LocaleProvider';
 
 export function AccountLogoutButton() {
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
   const router = useRouter();
   const supabase = createClient();
 
@@ -16,7 +19,7 @@ export function AccountLogoutButton() {
       }}
       className="text-xs text-danger hover:underline"
     >
-      Sign out
+      {isAr ? 'تسجيل الخروج' : 'Sign out'}
     </button>
   );
 }

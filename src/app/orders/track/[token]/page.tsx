@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { OrderStatusView, PublicOrderView } from '@/components/OrderStatusView';
 import { checkRateLimit, getIpFromHeaders } from '@/lib/rateLimit';
+import { getServerLocale } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Order status', robots: { index: false, follow: false } };
 
@@ -45,14 +46,19 @@ async function getOrderByToken(token: string) {
 }
 
 export default async function OrderTrackPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+  const [{ token }, locale] = await Promise.all([params, getServerLocale()]);
+  const isAr = locale === 'ar';
   const { order, rateLimited } = await getOrderByToken(token);
 
   if (rateLimited) {
     return (
       <div className="container-page py-14 text-center">
-        <h1 className="font-display text-2xl font-semibold text-ink">Too many requests</h1>
-        <p className="mt-3 text-sm text-ink-soft">Please wait a moment and try this link again.</p>
+        <h1 className="font-display text-2xl font-semibold text-ink">
+          {isAr ? 'محاولات كتير جداً' : 'Too many requests'}
+        </h1>
+        <p className="mt-3 text-sm text-ink-soft">
+          {isAr ? 'استنى شوية وجرب تفتح الرابط تاني.' : 'Please wait a moment and try this link again.'}
+        </p>
       </div>
     );
   }
@@ -60,10 +66,14 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ tok
   if (!order) {
     return (
       <div className="container-page py-14 text-center">
-        <h1 className="font-display text-2xl font-semibold text-ink">Order not found</h1>
-        <p className="mt-3 text-sm text-ink-soft">This tracking link is invalid or has expired.</p>
+        <h1 className="font-display text-2xl font-semibold text-ink">
+          {isAr ? 'الطلب مش موجود' : 'Order not found'}
+        </h1>
+        <p className="mt-3 text-sm text-ink-soft">
+          {isAr ? 'رابط التتبع ده غير صحيح أو انتهت صلاحيته.' : 'This tracking link is invalid or has expired.'}
+        </p>
         <Link href="/orders" className="mt-6 inline-block text-sm font-semibold text-accent hover:underline">
-          Look up by order number instead
+          {isAr ? 'ابحث برقم الطلب بدلاً من ذلك' : 'Look up by order number instead'}
         </Link>
       </div>
     );
@@ -71,7 +81,7 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ tok
 
   return (
     <div className="container-page py-14">
-      <OrderStatusView order={order} trackingToken={token} />
+      <OrderStatusView order={order} trackingToken={token} locale={locale} />
     </div>
   );
 }

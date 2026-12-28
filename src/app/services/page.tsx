@@ -6,6 +6,8 @@ import { SortSelect } from '@/components/SortSelect';
 import { getActiveProducts } from '@/lib/products';
 import { isProductCategory, isProductSort, PRODUCT_CATEGORIES } from '@/lib/catalog';
 import { getSiteUrl } from '@/lib/siteUrl';
+import { getServerLocale } from '@/lib/i18n/server';
+import { translateCategory } from '@/lib/i18n/messages';
 
 export const metadata: Metadata = {
   title: 'Subscriptions',
@@ -32,7 +34,8 @@ function queryHref(current: SearchParams, patch: Partial<SearchParams>) {
 }
 
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const raw = await searchParams;
+  const [raw, locale] = await Promise.all([searchParams, getServerLocale()]);
+  const isAr = locale === 'ar';
   const q = raw.q?.trim().slice(0, 100) ?? '';
   const category = isProductCategory(raw.category) ? raw.category : undefined;
   const sort = isProductSort(raw.sort) ? raw.sort : 'featured';
@@ -69,18 +72,31 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <section className="card animate-rise p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div>
-            <p className="section-kicker">Subscription catalog</p>
-            <h1 className="page-title mt-1.5">Browse available app plans.</h1>
+            <p className="section-kicker">{isAr ? 'كتالوج الاشتراكات' : 'Subscription catalog'}</p>
+            <h1 className="page-title mt-1.5">
+              {isAr ? 'تصفح باقات التطبيقات المتاحة.' : 'Browse available app plans.'}
+            </h1>
             <p className="mt-3 max-w-2xl muted">
-              Compare EGP pricing, filter by category or budget, and check out manually through InstaPay or Telda.
+              {isAr
+                ? 'قارن الأسعار بالجنيه، صفّي حسب القسم أو الميزانية، وادفع يدوياً عبر InstaPay أو Telda.'
+                : 'Compare EGP pricing, filter by category or budget, and check out manually through InstaPay or Telda.'}
             </p>
           </div>
           <form action="/services" className="grid gap-2">
             {category && <input type="hidden" name="category" value={category} />}
-            <label htmlFor="catalog-search" className="text-xs font-medium text-ink-soft">Search the catalog</label>
+            <label htmlFor="catalog-search" className="text-xs font-medium text-ink-soft">
+              {isAr ? 'دوّر في الكتالوج' : 'Search the catalog'}
+            </label>
             <div className="flex gap-2">
-              <input id="catalog-search" name="q" defaultValue={q} placeholder="Search subscriptions…" className="input" aria-label="Search subscriptions" />
-              <button className="btn-primary shrink-0 px-4">Search</button>
+              <input
+                id="catalog-search"
+                name="q"
+                defaultValue={q}
+                placeholder={isAr ? 'ابحث عن اشتراك…' : 'Search subscriptions…'}
+                className="input"
+                aria-label={isAr ? 'ابحث عن اشتراك' : 'Search subscriptions'}
+              />
+              <button className="btn-primary shrink-0 px-4">{isAr ? 'بحث' : 'Search'}</button>
             </div>
           </form>
         </div>
@@ -89,26 +105,26 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       <div className="mt-6 grid gap-6 lg:grid-cols-[260px_1fr]">
         <CatalogFiltersShell activeCount={activeFilterCount}>
           <div>
-            <p className="text-xs font-semibold text-ink">Categories</p>
+            <p className="text-xs font-semibold text-ink">{isAr ? 'الأقسام' : 'Categories'}</p>
             <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
               <Link
                 href={queryHref(current, { category: undefined })}
-                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-medium transition lg:w-full ${
+                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-start text-xs font-medium transition lg:w-full ${
                   !category ? 'bg-accent-pale font-semibold text-accent-ink' : 'text-ink-soft hover:bg-recessed/70 hover:text-ink'
                 }`}
               >
-                <span>All subscriptions</span>
+                <span>{isAr ? 'كل الاشتراكات' : 'All subscriptions'}</span>
                 <span className="text-[11px] tabular opacity-75">{allActiveProducts.length}</span>
               </Link>
               {visibleCategories.map((cat) => (
                 <Link
                   key={cat}
                   href={queryHref(current, { category: cat })}
-                  className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-medium transition lg:w-full ${
+                  className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-start text-xs font-medium transition lg:w-full ${
                     category === cat ? 'bg-accent-pale font-semibold text-accent-ink' : 'text-ink-soft hover:bg-recessed/70 hover:text-ink'
                   }`}
                 >
-                  <span>{cat}</span>
+                  <span>{translateCategory(cat, locale)}</span>
                   <span className="text-[11px] tabular opacity-75">{categoryCounts.get(cat) ?? 0}</span>
                 </Link>
               ))}
@@ -119,17 +135,17 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             {q && <input type="hidden" name="q" value={q} />}
             {category && <input type="hidden" name="category" value={category} />}
             {sort !== 'featured' && <input type="hidden" name="sort" value={sort} />}
-            <p className="text-xs font-semibold text-ink">Price range (EGP)</p>
+            <p className="text-xs font-semibold text-ink">{isAr ? 'السعر (جنيه)' : 'Price range (EGP)'}</p>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
-              <input name="min" type="number" min="0" defaultValue={min} placeholder="Min" className="input py-2 text-xs tabular" />
-              <input name="max" type="number" min="0" defaultValue={max} placeholder="Max" className="input py-2 text-xs tabular" />
+              <input name="min" type="number" min="0" defaultValue={min} placeholder={isAr ? 'من' : 'Min'} className="input py-2 text-xs tabular" />
+              <input name="max" type="number" min="0" defaultValue={max} placeholder={isAr ? 'لحد' : 'Max'} className="input py-2 text-xs tabular" />
             </div>
-            <button className="btn-secondary mt-3 w-full py-2 text-xs">Apply price</button>
+            <button className="btn-secondary mt-3 w-full py-2 text-xs">{isAr ? 'تطبيق السعر' : 'Apply price'}</button>
           </form>
 
           {activeFilterCount > 0 && (
             <Link href={q ? `/services?q=${encodeURIComponent(q)}` : '/services'} className="mt-3 block text-center text-xs font-semibold text-accent hover:underline">
-              Clear active filters
+              {isAr ? 'مسح الفلاتر' : 'Clear active filters'}
             </Link>
           )}
         </CatalogFiltersShell>
@@ -139,30 +155,38 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-ink-soft">
                 <strong className="font-semibold text-ink tabular">{products.length}</strong>{' '}
-                {products.length === 1 ? 'subscription' : 'subscriptions'}
-                {q ? <> matching <strong className="text-ink">&ldquo;{q}&rdquo;</strong></> : null}
-                {category ? <> in <strong className="text-ink">{category}</strong></> : null}
+                {isAr
+                  ? products.length === 1 ? 'اشتراك' : 'اشتراكات'
+                  : products.length === 1 ? 'subscription' : 'subscriptions'}
+                {q ? (
+                  <> {isAr ? 'مطابق لـ' : 'matching'} <strong className="text-ink">&ldquo;{q}&rdquo;</strong></>
+                ) : null}
+                {category ? (
+                  <> {isAr ? 'في' : 'in'} <strong className="text-ink">{translateCategory(category, locale)}</strong></>
+                ) : null}
               </p>
               <form action="/services" className="flex flex-wrap items-center gap-2">
                 {q && <input type="hidden" name="q" value={q} />}
                 {category && <input type="hidden" name="category" value={category} />}
                 {min !== undefined && <input type="hidden" name="min" value={min} />}
                 {max !== undefined && <input type="hidden" name="max" value={max} />}
-                <label htmlFor="sort" className="text-xs text-ink-soft">Sort</label>
+                <label htmlFor="sort" className="text-xs text-ink-soft">{isAr ? 'ترتيب' : 'Sort'}</label>
                 <SortSelect defaultValue={sort} />
-                <button className="btn-secondary sr-only py-2 text-xs sm:not-sr-only">Apply</button>
+                <button className="btn-secondary sr-only py-2 text-xs sm:not-sr-only">{isAr ? 'تطبيق' : 'Apply'}</button>
               </form>
             </div>
           </div>
 
           {products.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map((product) => <ProductCard key={product.id} product={product} />)}
+              {products.map((product) => <ProductCard key={product.id} product={product} locale={locale} />)}
             </div>
           ) : (
             <div className="card p-8 text-center text-sm text-ink-soft">
-              <p>No subscriptions match those filters.</p>
-              <Link href="/services" className="mt-3 inline-block font-semibold text-accent hover:underline">Clear filters</Link>
+              <p>{isAr ? 'مفيش اشتراكات مطابقة للفلاتر دي.' : 'No subscriptions match those filters.'}</p>
+              <Link href="/services" className="mt-3 inline-block font-semibold text-accent hover:underline">
+                {isAr ? 'مسح الفلاتر' : 'Clear filters'}
+              </Link>
             </div>
           )}
         </div>

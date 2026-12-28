@@ -6,8 +6,11 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { safeRedirectPath } from '@/lib/safeRedirect';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
+import { useLocale } from '@/components/LocaleProvider';
 
 function CustomerLoginPageInner() {
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
@@ -19,9 +22,13 @@ function CustomerLoginPageInner() {
   const callbackError = searchParams.get('error');
   const callbackMessage =
     callbackError === 'expired_link'
-      ? 'That sign-in or confirmation link expired. Please request a new one or sign in again.'
+      ? isAr
+        ? 'رابط الدخول أو التأكيد ده انتهت صلاحيته. اطلب واحد جديد أو سجّل دخول تاني.'
+        : 'That sign-in or confirmation link expired. Please request a new one or sign in again.'
       : callbackError === 'invalid_link'
-      ? 'That sign-in link is invalid.'
+      ? isAr
+        ? 'رابط الدخول ده غير صالح.'
+        : 'That sign-in link is invalid.'
       : null;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -31,7 +38,7 @@ function CustomerLoginPageInner() {
 
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
-      setError('Invalid email or password.');
+      setError(isAr ? 'الإيميل أو الباسورد غلط.' : 'Invalid email or password.');
       setSubmitting(false);
       return;
     }
@@ -44,20 +51,22 @@ function CustomerLoginPageInner() {
   return (
     <div className="container-page flex min-h-[calc(100vh-150px)] items-center justify-center py-10">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-soft lg:grid-cols-[0.92fr_1.08fr]">
-        <div className="hidden flex-col justify-between border-r border-accent/20 bg-obsidian p-10 text-ink lg:flex">
+        <div className="hidden flex-col justify-between border-e border-accent/20 bg-obsidian p-10 text-ink lg:flex">
           <div>
             <PaylyWordmark variant="gold" className="h-7 w-auto" />
             <h2 className="mt-16 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink">
-              Welcome back.
+              {isAr ? 'نوّرتنا تاني.' : 'Welcome back.'}
             </h2>
             <p className="mt-3 text-sm leading-6 text-ink-soft">
-              Sign in to manage orders, review delivery details, and reach support.
+              {isAr
+                ? 'سجّل دخول عشان تتابع طلباتك وتشوف بيانات التسليم وتكلم الدعم.'
+                : 'Sign in to manage orders, review delivery details, and reach support.'}
             </p>
           </div>
           <ul className="space-y-3 border-t border-line pt-6 text-sm text-ink-soft">
-            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>Track every order status</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>View subscription delivery details</li>
-            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>Contact support about an order</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'تابع حالة كل طلب' : 'Track every order status'}</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'شوف بيانات تفعيل الاشتراك' : 'View subscription delivery details'}</li>
+            <li className="flex items-center gap-2.5"><span className="text-accent">✓</span>{isAr ? 'تواصل مع الدعم بخصوص أي طلب' : 'Contact support about an order'}</li>
           </ul>
         </div>
 
@@ -65,32 +74,24 @@ function CustomerLoginPageInner() {
           <div className="mb-6 lg:hidden">
             <PaylyWordmark variant="gold" className="h-6 w-auto" />
           </div>
-          <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Sign in</h1>
-          <p className="mt-1.5 text-sm text-ink-soft">View your orders and payment status.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">
+            {isAr ? 'تسجيل الدخول' : 'Sign in'}
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            {isAr ? 'شوف طلباتك وحالة المراجعة.' : 'View your orders and payment status.'}
+          </p>
 
           <label className="mt-6 block text-sm font-medium text-ink">
-            Email
-            <input
-              required
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input mt-1.5 font-normal"
-            />
+            {isAr ? 'الإيميل' : 'Email'}
+            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input mt-1.5 font-normal" />
           </label>
           <label className="mt-4 block text-sm font-medium text-ink">
-            Password
-            <input
-              required
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="input mt-1.5 font-normal"
-            />
+            {isAr ? 'كلمة السر' : 'Password'}
+            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input mt-1.5 font-normal" />
           </label>
-          <div className="mt-2.5 text-right">
+          <div className="mt-2.5 text-end">
             <Link href="/account/forgot-password" className="text-xs font-medium text-accent hover:underline">
-              Forgot password?
+              {isAr ? 'نسيت كلمة السر؟' : 'Forgot password?'}
             </Link>
           </div>
 
@@ -101,19 +102,19 @@ function CustomerLoginPageInner() {
           )}
 
           <button type="submit" disabled={submitting} className="btn-primary mt-6 w-full py-2.5">
-            {submitting ? 'Signing in…' : 'Sign in'}
+            {submitting ? (isAr ? 'جاري الدخول…' : 'Signing in…') : (isAr ? 'دخول' : 'Sign in')}
           </button>
 
           <p className="mt-5 text-center text-xs text-ink-soft">
-            No account yet?{' '}
+            {isAr ? 'معندكش حساب؟ ' : 'No account yet? '}
             <Link href="/account/signup" className="font-semibold text-accent hover:underline">
-              Create one
+              {isAr ? 'اعمل حساب' : 'Create one'}
             </Link>
           </p>
           <p className="mt-2 text-center text-xs text-ink-soft">
-            You can also{' '}
+            {isAr ? 'تقدر كمان ' : 'You can also '}
             <Link href="/orders" className="font-semibold text-accent hover:underline">
-              track an order as a guest
+              {isAr ? 'تتبع طلبك كزائر' : 'track an order as a guest'}
             </Link>
             .
           </p>

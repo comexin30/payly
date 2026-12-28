@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatEGP, formatDate } from '@/lib/format';
-import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType, FULFILLMENT_METHOD_LABEL, FulfillmentMethod, OrderStatus, PublicFulfillment } from '@/lib/types';
+import { CustomerAccountType, FulfillmentMethod, OrderStatus, PublicFulfillment } from '@/lib/types';
 import { FulfillmentActions } from '@/components/FulfillmentActions';
+import { translateAccountType, translateFulfillmentMethod } from '@/lib/i18n/messages';
+import type { Locale } from '@/lib/i18n/types';
 
 export interface PublicOrderView {
   order_number: string;
@@ -19,7 +21,16 @@ export interface PublicOrderView {
   fulfillments?: PublicFulfillment[];
 }
 
-export function OrderStatusView({ order, trackingToken }: { order: PublicOrderView; trackingToken?: string }) {
+export function OrderStatusView({
+  order,
+  trackingToken,
+  locale = 'en',
+}: {
+  order: PublicOrderView;
+  trackingToken?: string;
+  locale?: Locale;
+}) {
+  const isAr = locale === 'ar';
   const history = [...order.order_status_history].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   );
@@ -33,45 +44,49 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-ink-muted">Order</p>
+          <p className="text-xs font-medium text-ink-muted">{isAr ? 'الطلب' : 'Order'}</p>
           <h1 className="mt-0.5 font-display text-3xl font-semibold tracking-[-0.025em] text-ink tabular">{order.order_number}</h1>
         </div>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} locale={locale} />
       </div>
 
       {order.status === 'pending_payment' && trackingToken && (
         <div className="mt-7 rounded-xl border border-accent/25 bg-accent-pale/45 p-5">
-          <p className="font-semibold text-ink">Payment is still needed</p>
+          <p className="font-semibold text-ink">{isAr ? 'الطلب لسه مستني الدفع' : 'Payment is still needed'}</p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
-            Continue to the payment page to view the saved InstaPay or Telda instructions and submit your transfer reference.
+            {isAr
+              ? 'كمّل لصفحة الدفع عشان تشوف بيانات تحويل InstaPay أو Telda وتبعت رقم المرجع.'
+              : 'Continue to the payment page to view the saved InstaPay or Telda instructions and submit your transfer reference.'}
           </p>
           <Link href={`/checkout/confirm/${order.order_number}?token=${encodeURIComponent(trackingToken)}`} className="btn-primary mt-4">
-            Continue payment
+            {isAr ? 'كمّل الدفع' : 'Continue payment'}
           </Link>
         </div>
       )}
       {order.status === 'payment_verification' && (
         <div className="mt-7 rounded-xl border border-gold/25 bg-gold-light p-4 text-sm text-gold">
-          Your payment submission is waiting for manual verification. You do not need to submit it again.
+          {isAr
+            ? 'إثبات التحويل وصلنا وحالياً بيتراجع يدوياً. مش محتاج تبعته تاني.'
+            : 'Your payment submission is waiting for manual verification. You do not need to submit it again.'}
         </div>
       )}
 
       <dl className="mt-8 divide-y divide-line border-y border-line text-sm">
-        <Row label="Subscription" value={order.product?.name ?? '—'} />
-        {order.product_variant_name && <Row label="Plan" value={order.product_variant_name} />}
-        {order.account_type && <Row label="Account setup" value={CUSTOMER_ACCOUNT_TYPE_LABEL[order.account_type]} />}
-        <Row label="Quantity" value={String(order.quantity)} tabular />
-        <Row label="Total" value={formatEGP(order.total_egp)} tabular />
-        <Row label="Payment method" value={order.payment_method ?? '—'} />
-        <Row label="Placed" value={formatDate(order.created_at)} tabular />
+        <Row label={isAr ? 'الاشتراك' : 'Subscription'} value={order.product?.name ?? '—'} />
+        {order.product_variant_name && <Row label={isAr ? 'الباقة' : 'Plan'} value={order.product_variant_name} />}
+        {order.account_type && <Row label={isAr ? 'تجهيز الحساب' : 'Account setup'} value={translateAccountType(order.account_type, locale)} />}
+        <Row label={isAr ? 'الكمية' : 'Quantity'} value={String(order.quantity)} tabular />
+        <Row label={isAr ? 'الإجمالي' : 'Total'} value={formatEGP(order.total_egp, locale)} tabular />
+        <Row label={isAr ? 'طريقة الدفع' : 'Payment method'} value={order.payment_method ?? '—'} />
+        <Row label={isAr ? 'تاريخ الطلب' : 'Placed'} value={formatDate(order.created_at, locale)} tabular />
       </dl>
 
       {showFulfillment && (
         <div className="card mt-8 p-5">
-          <p className="font-semibold text-ink">Your access details</p>
+          <p className="font-semibold text-ink">{isAr ? 'بيانات الاشتراك الخاصة بيك' : 'Your access details'}</p>
           {fulfillment?.method && (
             <p className="mt-1 text-xs font-medium text-ink-muted">
-              {FULFILLMENT_METHOD_LABEL[fulfillment.method as FulfillmentMethod]}
+              {translateFulfillmentMethod(fulfillment.method as FulfillmentMethod, locale)}
             </p>
           )}
           {fulfillment?.delivery_details && (
@@ -88,13 +103,13 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
 
       {history.length > 0 && (
         <div className="mt-10">
-          <p className="font-semibold text-ink">Order history</p>
-          <ul className="mt-4 space-y-5 border-l border-line pl-5">
+          <p className="font-semibold text-ink">{isAr ? 'سجل حالة الطلب' : 'Order history'}</p>
+          <ul className="mt-4 space-y-5 border-s border-line ps-5">
             {history.map((entry, i) => (
               <li key={i} className="relative text-sm">
-                <span className="absolute -left-[24.5px] top-1.5 h-2 w-2 rounded-full bg-accent" />
-                <StatusBadge status={entry.status} />
-                <p className="mt-1.5 text-xs text-ink-muted tabular">{formatDate(entry.created_at)}</p>
+                <span className="absolute -start-[24.5px] top-1.5 h-2 w-2 rounded-full bg-accent" />
+                <StatusBadge status={entry.status} locale={locale} />
+                <p className="mt-1.5 text-xs text-ink-muted tabular">{formatDate(entry.created_at, locale)}</p>
                 {entry.note && <p className="mt-1 text-xs text-ink-soft">{entry.note}</p>}
               </li>
             ))}
@@ -103,9 +118,9 @@ export function OrderStatusView({ order, trackingToken }: { order: PublicOrderVi
       )}
 
       <p className="mt-10 text-sm text-ink-soft">
-        Questions about this order?{' '}
+        {isAr ? 'عندك سؤال بخصوص الطلب ده؟ ' : 'Questions about this order? '}
         <Link href="/support" className="font-semibold text-accent hover:underline">
-          Contact support
+          {isAr ? 'كلّم الدعم' : 'Contact support'}
         </Link>
         .
       </p>

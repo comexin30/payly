@@ -2,19 +2,23 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-
-const LINKS = [
-  { href: '/account/dashboard', label: 'Dashboard' },
-  { href: '/account/dashboard/orders', label: 'Orders' },
-  { href: '/account/dashboard/support', label: 'Support' },
-  { href: '/account/dashboard/settings', label: 'Settings' },
-];
+import { useLocale } from '@/components/LocaleProvider';
 
 export function AccountSidebarLinks() {
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
   const pathname = usePathname();
+
+  const links = [
+    { href: '/account/dashboard', label: isAr ? 'لوحة التحكم' : 'Dashboard' },
+    { href: '/account/dashboard/orders', label: isAr ? 'طلباتي' : 'Orders' },
+    { href: '/account/dashboard/support', label: isAr ? 'الدعم' : 'Support' },
+    { href: '/account/dashboard/settings', label: isAr ? 'الإعدادات' : 'Settings' },
+  ];
+
   return (
-    <nav aria-label="Account" className="mt-2 space-y-0.5">
-      {LINKS.map((link) => {
+    <nav aria-label={isAr ? 'الحساب' : 'Account'} className="mt-2 space-y-0.5">
+      {links.map((link) => {
         const active = link.href === '/account/dashboard' ? pathname === link.href : pathname.startsWith(link.href);
         return (
           <Link

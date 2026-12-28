@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { CUSTOMER_ACCOUNT_TYPE_LABEL, CustomerAccountType, Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
+import { CustomerAccountType, Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
 import { trackEvent } from '@/lib/analyticsClient';
+import { useLocale } from '@/components/LocaleProvider';
+import { translateAccountType } from '@/lib/i18n/messages';
 
 type CheckoutField =
   | 'customer_name'
@@ -40,6 +42,8 @@ export function CheckoutForm({
   initialCoupon?: string;
   initialAccountType?: CustomerAccountType | null;
 }) {
+  const { locale } = useLocale();
+  const isAr = locale === 'ar';
   const router = useRouter();
   const startedRef = useRef(false);
   const [step, setStep] = useState<'details' | 'pay'>('details');
@@ -127,28 +131,28 @@ export function CheckoutForm({
     const email = form.customer_email.trim();
     const whatsapp = form.customer_whatsapp.trim();
 
-    if (!name) errors.customer_name = 'Enter your full name.';
-    else if (name.length < 2) errors.customer_name = 'Your name must contain at least 2 characters.';
+    if (!name) errors.customer_name = isAr ? 'اكتب اسمك الكامل.' : 'Enter your full name.';
+    else if (name.length < 2) errors.customer_name = isAr ? 'الاسم لازم يكون حرفين على الأقل.' : 'Your name must contain at least 2 characters.';
 
-    if (!email) errors.customer_email = 'Enter your email address.';
-    else if (!EMAIL_PATTERN.test(email)) errors.customer_email = 'Enter a valid email address, for example name@example.com.';
+    if (!email) errors.customer_email = isAr ? 'اكتب إيميلك.' : 'Enter your email address.';
+    else if (!EMAIL_PATTERN.test(email)) errors.customer_email = isAr ? 'اكتب إيميل صحيح، مثلاً name@example.com.' : 'Enter a valid email address, for example name@example.com.';
 
     if (whatsapp && !WHATSAPP_PATTERN.test(whatsapp)) {
-      errors.customer_whatsapp = 'WhatsApp must contain 6–15 digits only, with no spaces, letters, + sign, or decimals.';
+      errors.customer_whatsapp = isAr ? 'رقم الواتساب لازم يكون 6 إلى 15 رقم بس من غير مسافات أو +.' : 'WhatsApp must contain 6–15 digits only, with no spaces, letters, + sign, or decimals.';
     }
 
-    if (!Number.isInteger(form.quantity) || form.quantity < 1) errors.quantity = 'Quantity must be a whole number of at least 1.';
-    else if (form.quantity > product.max_quantity) errors.quantity = `You can order at most ${product.max_quantity}.`;
+    if (!Number.isInteger(form.quantity) || form.quantity < 1) errors.quantity = isAr ? 'الكمية لازم تكون رقم صحيح 1 أو أكتر.' : 'Quantity must be a whole number of at least 1.';
+    else if (form.quantity > product.max_quantity) errors.quantity = isAr ? `أقصى كمية متاحة هي ${product.max_quantity}.` : `You can order at most ${product.max_quantity}.`;
 
     if (!form.account_type) {
-      errors.account_type = 'Choose New account or Activate on my current account.';
+      errors.account_type = isAr ? 'اختار حساب جديد أو تفعيل على حسابي الحالي.' : 'Choose New account or Activate on my current account.';
     }
 
     if (!enabledMethods.includes(form.payment_method as 'instapay' | 'telda')) {
-      errors.payment_method = 'Choose an available payment method.';
+      errors.payment_method = isAr ? 'اختار طريقة دفع متاحة.' : 'Choose an available payment method.';
     }
 
-    if (!termsAccepted) errors.terms_accepted = 'Please accept the Terms, Refund Policy, and Privacy Policy to place the order.';
+    if (!termsAccepted) errors.terms_accepted = isAr ? 'لازم توافق على الشروط وسياسة الاسترجاع والخصوصية عشان تكمل الطلب.' : 'Please accept the Terms, Refund Policy, and Privacy Policy to place the order.';
 
     return errors;
   }
@@ -191,13 +195,13 @@ export function CheckoutForm({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setAppliedCoupon(null);
-        setCouponMessage(data.error ?? 'Coupon could not be applied.');
+        setCouponMessage(data.error ?? (isAr ? 'الكوبون مش شغال.' : 'Coupon could not be applied.'));
         return;
       }
       setAppliedCoupon({ code: data.code, discount: Number(data.discount_egp), total: Number(data.total_egp) });
-      setCouponMessage(`Coupon ${data.code} applied.`);
+      setCouponMessage(isAr ? `تم تطبيق الكوبون ${data.code}.` : `Coupon ${data.code} applied.`);
     } catch {
-      setCouponMessage('Could not check this coupon right now. Please try again.');
+      setCouponMessage(isAr ? 'مقدرناش نتحقق من الكوبون دلوقتي، جرب تاني.' : 'Could not check this coupon right now. Please try again.');
     } finally {
       setCheckingCoupon(false);
     }
@@ -282,66 +286,84 @@ export function CheckoutForm({
         <div className="border-b border-line bg-recessed/50 px-6 py-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-accent">Order ready for payment</p>
+              <p className="text-xs font-medium text-accent">{isAr ? 'الطلب جاهز للتحويل' : 'Order ready for payment'}</p>
               <p className="mt-1 font-semibold text-ink tabular">{orderNumber}</p>
               {selectedVariant && <p className="mt-0.5 text-xs font-medium text-ink-soft">{product.name} · {selectedVariant.name}</p>}
               {form.account_type && (
                 <p className="mt-0.5 text-xs text-accent">
-                  Account: {CUSTOMER_ACCOUNT_TYPE_LABEL[form.account_type]}
+                  {isAr ? 'الحساب: ' : 'Account: '}{translateAccountType(form.account_type, locale)}
                 </p>
               )}
             </div>
-            <span className="shrink-0 rounded-md border border-accent/25 bg-accent-pale px-2.5 py-1 text-[11px] font-semibold text-accent-ink">Manual verification</span>
+            <span className="shrink-0 rounded-md border border-accent/25 bg-accent-pale px-2.5 py-1 text-[11px] font-semibold text-accent-ink">
+              {isAr ? 'مراجعة يدوية' : 'Manual verification'}
+            </span>
           </div>
         </div>
 
         <div className="p-6">
-          <p className="text-xs font-medium text-ink-muted">Amount to send</p>
+          <p className="text-xs font-medium text-ink-muted">{isAr ? 'المبلغ المطلوب تحويله' : 'Amount to send'}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-3xl font-bold tracking-tight text-ink tabular">{formatEGP(payableTotal)}</p>
+            <p className="text-3xl font-bold tracking-tight text-ink tabular">{formatEGP(payableTotal, locale)}</p>
             <button
               type="button"
               onClick={() => copyValue('amount', String(payableTotal))}
               className="btn-secondary shrink-0 px-3.5 py-2 text-xs"
             >
-              {copiedKey === 'amount' ? 'Copied' : 'Copy amount'}
+              {copiedKey === 'amount' ? (isAr ? 'اتنسخ' : 'Copied') : (isAr ? 'نسخ المبلغ' : 'Copy amount')}
             </button>
           </div>
-          {appliedCoupon && <p className="mt-1 text-xs font-semibold text-accent">You saved {formatEGP(appliedCoupon.discount)} with {appliedCoupon.code}.</p>}
+          {appliedCoupon && (
+            <p className="mt-1 text-xs font-semibold text-accent">
+              {isAr ? `وفّرت ${formatEGP(appliedCoupon.discount, 'ar')} بكود ${appliedCoupon.code}.` : `You saved ${formatEGP(appliedCoupon.discount)} with ${appliedCoupon.code}.`}
+            </p>
+          )}
 
           {form.payment_method === 'instapay' ? (
             <div className="mt-6 space-y-4">
-              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink tabular">{formatEGP(payableTotal)}</strong> via InstaPay to:</p>
+              <p className="text-sm text-ink-soft">
+                {isAr ? (
+                  <>حوّل <strong className="text-ink tabular">{formatEGP(payableTotal, 'ar')}</strong> بالظبط عبر InstaPay إلى:</>
+                ) : (
+                  <>Send exactly <strong className="text-ink tabular">{formatEGP(payableTotal)}</strong> via InstaPay to:</>
+                )}
+              </p>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-pale/55 px-4 py-3 font-semibold text-accent-ink">
-                <span className="min-w-0 break-all">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</span>
+                <span className="min-w-0 break-all" dir="ltr">{orderPaymentRecipient || (isAr ? 'غير متوفر حالياً — كلم الدعم' : 'Recipient unavailable — contact support')}</span>
                 {orderPaymentRecipient && (
                   <button
                     type="button"
                     onClick={() => copyValue('recipient', orderPaymentRecipient)}
                     className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
                   >
-                    {copiedKey === 'recipient' ? 'Copied' : 'Copy'}
+                    {copiedKey === 'recipient' ? (isAr ? 'اتنسخ' : 'Copied') : (isAr ? 'نسخ' : 'Copy')}
                   </button>
                 )}
               </div>
               {orderPaymentLink && (
                 <a href={orderPaymentLink} target="_blank" rel="noopener noreferrer" className="btn-dark w-full">
-                  Open InstaPay
+                  {isAr ? 'افتح InstaPay' : 'Open InstaPay'}
                 </a>
               )}
             </div>
           ) : (
             <div className="mt-6 space-y-4">
-              <p className="text-sm text-ink-soft">Send exactly <strong className="text-ink tabular">{formatEGP(payableTotal)}</strong> via Telda to:</p>
+              <p className="text-sm text-ink-soft">
+                {isAr ? (
+                  <>حوّل <strong className="text-ink tabular">{formatEGP(payableTotal, 'ar')}</strong> بالظبط عبر Telda إلى:</>
+                ) : (
+                  <>Send exactly <strong className="text-ink tabular">{formatEGP(payableTotal)}</strong> via Telda to:</>
+                )}
+              </p>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-pale/55 px-4 py-3 font-semibold text-accent-ink">
-                <span className="min-w-0 break-all">{orderPaymentRecipient || 'Recipient unavailable — contact support'}</span>
+                <span className="min-w-0 break-all" dir="ltr">{orderPaymentRecipient || (isAr ? 'غير متوفر حالياً — كلم الدعم' : 'Recipient unavailable — contact support')}</span>
                 {orderPaymentRecipient && (
                   <button
                     type="button"
                     onClick={() => copyValue('recipient', orderPaymentRecipient)}
                     className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
                   >
-                    {copiedKey === 'recipient' ? 'Copied' : 'Copy'}
+                    {copiedKey === 'recipient' ? (isAr ? 'اتنسخ' : 'Copied') : (isAr ? 'نسخ' : 'Copy')}
                   </button>
                 )}
               </div>
@@ -349,7 +371,11 @@ export function CheckoutForm({
           )}
 
           <div className="mt-5 rounded-lg border border-gold/25 bg-gold-light p-4 text-xs leading-5 text-gold">
-            <p>Double-check the recipient before sending. Payly never charges your card and never confirms payments automatically; every InstaPay or Telda transfer is checked manually.</p>
+            <p>
+              {isAr
+                ? 'اتأكد من بيانات المستلم قبل ما تحوّل. Payly مش بيسحب من كارت ومش بيأكد التحويل أوتوماتيك؛ كل تحويل بيتراجع يدوياً.'
+                : 'Double-check the recipient before sending. Payly never charges your card and never confirms payments automatically; every InstaPay or Telda transfer is checked manually.'}
+            </p>
           </div>
 
           <button
@@ -357,7 +383,7 @@ export function CheckoutForm({
             disabled={!orderToken}
             className="btn-primary mt-6 w-full py-3 disabled:opacity-60"
           >
-            I&apos;ve completed the payment
+            {isAr ? 'خلصت التحويل، هبعت المرجع' : "I've completed the payment"}
           </button>
         </div>
       </div>
@@ -369,25 +395,29 @@ export function CheckoutForm({
       <div className="border-b border-line bg-recessed/50 px-6 py-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-accent">Your details</p>
+            <p className="text-xs font-medium text-accent">{isAr ? 'بياناتك' : 'Your details'}</p>
             <p className="mt-1 text-lg font-semibold text-ink">{product.name}</p>
             {selectedVariant && <p className="mt-0.5 text-xs font-medium text-ink-soft">{selectedVariant.name}</p>}
             {form.account_type && (
               <p className="mt-0.5 text-xs font-medium text-accent">
-                {CUSTOMER_ACCOUNT_TYPE_LABEL[form.account_type]}
+                {translateAccountType(form.account_type, locale)}
               </p>
             )}
           </div>
-          <div className="text-right">
-            <p className="text-2xl font-bold tracking-tight text-ink tabular">{formatEGP(total)}</p>
-            {appliedCoupon && <p className="text-[11px] font-semibold text-accent tabular">−{formatEGP(appliedCoupon.discount)} saved</p>}
+          <div className="text-end">
+            <p className="text-2xl font-bold tracking-tight text-ink tabular">{formatEGP(total, locale)}</p>
+            {appliedCoupon && (
+              <p className="text-[11px] font-semibold text-accent tabular">
+                {isAr ? `−${formatEGP(appliedCoupon.discount, 'ar')} خصم` : `−${formatEGP(appliedCoupon.discount)} saved`}
+              </p>
+            )}
           </div>
         </div>
       </div>
 
       <div className="p-6">
         <div className="space-y-5">
-          <Field id="customer_name" label="Full name" error={fieldErrors.customer_name} required>
+          <Field id="customer_name" label={isAr ? 'الاسم الكامل' : 'Full name'} error={fieldErrors.customer_name} required optionalLabel={isAr ? 'اختياري' : 'Optional'}>
             <input
               id="customer_name"
               name="customer_name"
@@ -397,11 +427,11 @@ export function CheckoutForm({
               aria-invalid={Boolean(fieldErrors.customer_name)}
               aria-describedby={fieldErrors.customer_name ? 'customer_name-error' : undefined}
               className={`input ${fieldErrors.customer_name ? 'input-error' : ''}`}
-              placeholder="Your full name"
+              placeholder={isAr ? 'اسمك بالكامل' : 'Your full name'}
             />
           </Field>
 
-          <Field id="customer_email" label="Email" error={fieldErrors.customer_email} required>
+          <Field id="customer_email" label={isAr ? 'الإيميل' : 'Email'} error={fieldErrors.customer_email} required optionalLabel={isAr ? 'اختياري' : 'Optional'}>
             <input
               id="customer_email"
               name="customer_email"
@@ -417,7 +447,14 @@ export function CheckoutForm({
             />
           </Field>
 
-          <Field id="customer_whatsapp" label="WhatsApp number" error={fieldErrors.customer_whatsapp} optional hint="Digits only. We only use it if we need to contact you about this order.">
+          <Field
+            id="customer_whatsapp"
+            label={isAr ? 'رقم الواتساب' : 'WhatsApp number'}
+            error={fieldErrors.customer_whatsapp}
+            optional
+            optionalLabel={isAr ? 'اختياري' : 'Optional'}
+            hint={isAr ? 'أرقام بس. بنستخدمه بس لو احتجنا نكلمك بخصوص الطلب.' : 'Digits only. We only use it if we need to contact you about this order.'}
+          >
             <input
               id="customer_whatsapp"
               name="customer_whatsapp"
@@ -439,7 +476,14 @@ export function CheckoutForm({
             />
           </Field>
 
-          <Field id="quantity" label="Quantity" error={fieldErrors.quantity} required hint={`Maximum ${product.max_quantity} per order.`}>
+          <Field
+            id="quantity"
+            label={isAr ? 'الكمية' : 'Quantity'}
+            error={fieldErrors.quantity}
+            required
+            optionalLabel={isAr ? 'اختياري' : 'Optional'}
+            hint={isAr ? `الحد الأقصى ${product.max_quantity} في الطلب الواحد.` : `Maximum ${product.max_quantity} per order.`}
+          >
             <input
               id="quantity"
               name="quantity"
@@ -465,7 +509,10 @@ export function CheckoutForm({
 
           <div data-checkout-field="coupon_code">
             <label htmlFor="coupon" className="flex items-center gap-2 text-sm font-medium text-ink">
-              Coupon code <span className="rounded-full bg-paper-dim px-2 py-0.5 text-[10px] font-semibold text-ink-soft">Optional</span>
+              {isAr ? 'كود الخصم' : 'Coupon code'}{' '}
+              <span className="rounded-full bg-paper-dim px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
+                {isAr ? 'اختياري' : 'Optional'}
+              </span>
             </label>
             <div className="mt-2 flex gap-2">
               <input
@@ -473,12 +520,12 @@ export function CheckoutForm({
                 value={couponCode}
                 onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setAppliedCoupon(null); setCouponMessage(null); clearFieldError('coupon_code'); }}
                 className={`input ${fieldErrors.coupon_code || (couponMessage && !appliedCoupon) ? 'input-error' : ''}`}
-                placeholder="Enter coupon code"
+                placeholder={isAr ? 'اكتب كود الخصم' : 'Enter coupon code'}
                 aria-invalid={Boolean(fieldErrors.coupon_code || (couponMessage && !appliedCoupon))}
                 aria-describedby={fieldErrors.coupon_code ? 'coupon_code-error' : undefined}
               />
               <button type="button" onClick={applyCoupon} disabled={checkingCoupon || !couponCode.trim()} className="btn-secondary shrink-0 px-4">
-                {checkingCoupon ? 'Checking…' : 'Apply'}
+                {checkingCoupon ? (isAr ? 'جاري التحقق…' : 'Checking…') : (isAr ? 'تطبيق' : 'Apply')}
               </button>
             </div>
             {(fieldErrors.coupon_code || couponMessage) && (
@@ -488,13 +535,13 @@ export function CheckoutForm({
             )}
           </div>
 
-          <Field id="referral_code" label="Referral code" error={fieldErrors.referral_code} optional>
+          <Field id="referral_code" label={isAr ? 'كود الإحالة' : 'Referral code'} error={fieldErrors.referral_code} optional optionalLabel={isAr ? 'اختياري' : 'Optional'}>
             <input
               id="referral_code"
               value={referralCode}
               onChange={(e) => { setReferralCode(e.target.value.toUpperCase()); clearFieldError('referral_code'); }}
               className={`input ${fieldErrors.referral_code ? 'input-error' : ''}`}
-              placeholder="Friend's referral code"
+              placeholder={isAr ? 'كود صديقك' : "Friend's referral code"}
               aria-invalid={Boolean(fieldErrors.referral_code)}
               aria-describedby={fieldErrors.referral_code ? 'referral_code-error' : undefined}
             />
@@ -502,13 +549,13 @@ export function CheckoutForm({
 
           <fieldset data-checkout-field="account_type" aria-describedby={fieldErrors.account_type ? 'account_type-error' : undefined}>
             <legend className="text-sm font-medium text-ink">
-              Account setup {fulfillmentType === 'both' && <span className="text-danger" aria-hidden="true">*</span>}
+              {isAr ? 'تجهيز الحساب' : 'Account setup'} {fulfillmentType === 'both' && <span className="text-danger" aria-hidden="true">*</span>}
             </legend>
             {fulfillmentType === 'both' ? (
               <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
                 {([
-                  { value: 'new' as const, label: 'New account' },
-                  { value: 'existing' as const, label: 'Activate on my current account' },
+                  { value: 'new' as const, label: isAr ? 'حساب جديد' : 'New account' },
+                  { value: 'existing' as const, label: isAr ? 'تفعيل على حسابي الحالي' : 'Activate on my current account' },
                 ]).map((opt) => {
                   const selected = form.account_type === opt.value;
                   return (
@@ -525,7 +572,7 @@ export function CheckoutForm({
                         className="sr-only"
                       />
                       <span className="text-xs sm:text-sm">{opt.label}</span>
-                      {selected && <span className="ml-auto shrink-0 text-accent" aria-hidden="true">✓</span>}
+                      {selected && <span className="ms-auto shrink-0 text-accent" aria-hidden="true">✓</span>}
                     </label>
                   );
                 })}
@@ -533,16 +580,24 @@ export function CheckoutForm({
             ) : (
               <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-accent/35 bg-accent-pale px-4 py-3 text-sm font-semibold text-accent-bright">
                 <span aria-hidden="true">✓</span>
-                <span>{fulfillmentType === 'new_only' ? 'New account' : 'Activate on my current account'}</span>
+                <span>
+                  {fulfillmentType === 'new_only'
+                    ? isAr ? 'حساب جديد' : 'New account'
+                    : isAr ? 'تفعيل على حسابي الحالي' : 'Activate on my current account'}
+                </span>
               </div>
             )}
             {fieldErrors.account_type && <p id="account_type-error" role="alert" className="field-error-text">{fieldErrors.account_type}</p>}
           </fieldset>
 
           <fieldset data-checkout-field="payment_method" aria-describedby={fieldErrors.payment_method ? 'payment_method-error' : undefined}>
-            <legend className="text-sm font-medium text-ink">Payment method <span className="text-danger" aria-hidden="true">*</span></legend>
+            <legend className="text-sm font-medium text-ink">
+              {isAr ? 'طريقة الدفع' : 'Payment method'} <span className="text-danger" aria-hidden="true">*</span>
+            </legend>
             {enabledMethods.length === 0 ? (
-              <p role="alert" className="mt-2 rounded-xl border border-danger/30 bg-danger-bg p-3 text-sm font-medium text-danger">No payment methods are currently available. Please contact support.</p>
+              <p role="alert" className="mt-2 rounded-xl border border-danger/30 bg-danger-bg p-3 text-sm font-medium text-danger">
+                {isAr ? 'مفيش طرق دفع متاحة حالياً. كلّم الدعم.' : 'No payment methods are currently available. Please contact support.'}
+              </p>
             ) : (
               <div className="mt-2 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {enabledMethods.map((method) => {
@@ -568,7 +623,7 @@ export function CheckoutForm({
                         />
                       </span>
                       <span className="truncate whitespace-nowrap">{PAYMENT_METHOD_LABEL[method]}</span>
-                      {selected && <span className="ml-auto shrink-0 text-accent" aria-hidden="true">✓</span>}
+                      {selected && <span className="ms-auto shrink-0 text-accent" aria-hidden="true">✓</span>}
                     </label>
                   );
                 })}
@@ -588,9 +643,19 @@ export function CheckoutForm({
                 aria-describedby={fieldErrors.terms_accepted ? 'terms_accepted-error' : undefined}
               />
               <span>
-                I agree to Payly&apos;s <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Terms</a>,{' '}
-                <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Refund Policy</a>, and{' '}
-                <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Privacy Policy</a>.
+                {isAr ? (
+                  <>
+                    أوافق على <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">الشروط</a> و{' '}
+                    <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">سياسة الاسترجاع</a> و{' '}
+                    <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">سياسة الخصوصية</a> الخاصة بـ Payly.
+                  </>
+                ) : (
+                  <>
+                    I agree to Payly&apos;s <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Terms</a>,{' '}
+                    <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Refund Policy</a>, and{' '}
+                    <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Privacy Policy</a>.
+                  </>
+                )}
               </span>
             </label>
             {fieldErrors.terms_accepted && <p id="terms_accepted-error" role="alert" className="field-error-text">{fieldErrors.terms_accepted}</p>}
@@ -605,12 +670,16 @@ export function CheckoutForm({
 
         <button type="submit" disabled={submitting || enabledMethods.length === 0} className="btn-primary mt-6 w-full py-3 disabled:opacity-60">
           {submitting ? (
-            <><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-on-accent/35 border-t-on-accent" />Placing order…</>
+            <><span className="me-2 h-4 w-4 animate-spin rounded-full border-2 border-on-accent/35 border-t-on-accent" />{isAr ? 'جاري إنشاء الطلب…' : 'Placing order…'}</>
           ) : (
-            <>Continue to manual payment</>
+            <>{isAr ? 'كمّل لبيانات التحويل' : 'Continue to manual payment'}</>
           )}
         </button>
-        <p className="mt-3 text-center text-[10px] leading-4 text-ink-soft">You will pay in EGP by InstaPay or Telda. No card, wallet, or automatic payment is used on Payly.</p>
+        <p className="mt-3 text-center text-[10px] leading-4 text-ink-soft">
+          {isAr
+            ? 'الدفع بالجنيه المصري عبر InstaPay أو Telda بس. مفيش كارت أو محفظة أو سحب تلقائي على Payly.'
+            : 'You will pay in EGP by InstaPay or Telda. No card, wallet, or automatic payment is used on Payly.'}
+        </p>
       </div>
     </form>
   );
@@ -622,6 +691,7 @@ function Field({
   error,
   required = false,
   optional = false,
+  optionalLabel = 'Optional',
   hint,
   children,
 }: {
@@ -630,6 +700,7 @@ function Field({
   error?: string;
   required?: boolean;
   optional?: boolean;
+  optionalLabel?: string;
   hint?: string;
   children: React.ReactNode;
 }) {
@@ -638,7 +709,7 @@ function Field({
       <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-ink">
         <span>{label}</span>
         {required && <span className="text-danger" aria-hidden="true">*</span>}
-        {optional && <span className="rounded-full bg-paper-dim px-2 py-0.5 text-[10px] font-semibold text-ink-soft">Optional</span>}
+        {optional && <span className="rounded-full bg-paper-dim px-2 py-0.5 text-[10px] font-semibold text-ink-soft">{optionalLabel}</span>}
       </label>
       <div className="mt-2">{children}</div>
       {error ? (

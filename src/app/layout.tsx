@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { Fraunces, IBM_Plex_Sans } from 'next/font/google';
+import { Fraunces, IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { PromoBanner } from '@/components/PromoBanner';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import { LocaleProvider } from '@/components/LocaleProvider';
 import { getActivePublicPromo } from '@/lib/coupons';
 import { getSettings } from '@/lib/settings';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
@@ -12,6 +13,7 @@ import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import { getSiteUrl } from '@/lib/siteUrl';
 import { serializeJsonLd } from '@/lib/jsonLd';
+import { getServerLocale } from '@/lib/i18n/server';
 
 const sans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -24,6 +26,12 @@ const display = Fraunces({
   variable: '--font-display',
   weight: ['500', '600', '700'],
   style: ['normal', 'italic'],
+});
+
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic', 'latin'],
+  variable: '--font-arabic',
+  weight: ['400', '500', '600', '700'],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -77,22 +85,36 @@ function OrganizationJsonLd({ settings, nonce }: { settings: Awaited<ReturnType<
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [settings, promo, headerStore] = await Promise.all([getSettings(), getActivePublicPromo(), headers()]);
+  const [settings, promo, headerStore, locale] = await Promise.all([
+    getSettings(),
+    getActivePublicPromo(),
+    headers(),
+    getServerLocale(),
+  ]);
   const nonce = headerStore.get('x-nonce') ?? undefined;
 
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${display.variable}`}>
+    <html
+      lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      data-scroll-behavior="smooth"
+      className={`${sans.variable} ${display.variable} ${arabic.variable}`}
+    >
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <OrganizationJsonLd settings={settings} nonce={nonce} />
         <Suspense fallback={null}><AnalyticsTracker /></Suspense>
         <ScrollToTop />
-        <a href="#main-content" className="skip-link">Skip to content</a>
-        <div className="flex min-h-screen flex-col overflow-x-clip">
-          {promo && <PromoBanner promo={promo} />}
-          <Navbar brandName={settings.brand_name} />
-          <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>
-          <Footer settings={settings} />
-        </div>
+        <LocaleProvider initialLocale={locale}>
+          <a href="#main-content" className="skip-link">
+            {locale === 'ar' ? 'تخطى للمحتوى' : 'Skip to content'}
+          </a>
+          <div className="flex min-h-screen flex-col overflow-x-clip">
+            {promo && <PromoBanner promo={promo} />}
+            <Navbar brandName={settings.brand_name} />
+            <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>
+            <Footer settings={settings} />
+          </div>
+        </LocaleProvider>
       </body>
     </html>
   );

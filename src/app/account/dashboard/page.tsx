@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatEGP, formatDate } from '@/lib/format';
 import { OrderStatus } from '@/lib/types';
+import { getServerLocale } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Dashboard', robots: { index: false, follow: false } };
 
@@ -17,7 +18,8 @@ interface OrderRow {
 }
 
 export default async function AccountDashboardPage() {
-  const supabase = await createClient();
+  const [supabase, locale] = await Promise.all([createClient(), getServerLocale()]);
+  const isAr = locale === 'ar';
   const [{ data: orderData, error: ordersError }, { count: supportCount }] = await Promise.all([
     supabase
       .from('orders')
@@ -33,26 +35,32 @@ export default async function AccountDashboardPage() {
   return (
     <div>
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">Account overview</h1>
-        <p className="mt-1 text-sm text-ink-soft">Track your orders, fulfillment, and support in one place.</p>
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink">
+          {isAr ? 'ملخص حسابك' : 'Account overview'}
+        </h1>
+        <p className="mt-1 text-sm text-ink-soft">
+          {isAr ? 'تابع طلباتك والتسليم والدعم من مكان واحد.' : 'Track your orders, fulfillment, and support in one place.'}
+        </p>
       </div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Total orders" value={String(orders.length)} />
-        <Stat label="Active orders" value={String(activeOrders)} />
-        <Stat label="Paid order value" value={formatEGP(spent)} />
-        <Stat label="Support tickets" value={String(supportCount ?? 0)} />
+        <Stat label={isAr ? 'إجمالي الطلبات' : 'Total orders'} value={String(orders.length)} />
+        <Stat label={isAr ? 'الطلبات الحالية' : 'Active orders'} value={String(activeOrders)} />
+        <Stat label={isAr ? 'قيمة الطلبات المدفوعة' : 'Paid order value'} value={formatEGP(spent, locale)} />
+        <Stat label={isAr ? 'تذاكر الدعم' : 'Support tickets'} value={String(supportCount ?? 0)} />
       </div>
 
       <div className="mt-8 flex items-center justify-between">
-        <p className="text-sm font-semibold text-ink">Recent orders</p>
+        <p className="text-sm font-semibold text-ink">{isAr ? 'آخر الطلبات' : 'Recent orders'}</p>
         <Link href="/account/dashboard/orders" className="text-xs font-semibold text-accent hover:underline">
-          View all
+          {isAr ? 'عرض الكل' : 'View all'}
         </Link>
       </div>
       {orders.length === 0 ? (
         <div className="card mt-4 p-8 text-center">
-          <p className="text-sm text-ink-soft">You haven&apos;t placed any orders yet.</p>
-          <Link href="/services" className="btn-primary mt-4">Browse subscriptions</Link>
+          <p className="text-sm text-ink-soft">{isAr ? 'لسه معملتش أي طلبات.' : "You haven't placed any orders yet."}</p>
+          <Link href="/services" className="btn-primary mt-4">
+            {isAr ? 'تصفح الاشتراكات' : 'Browse subscriptions'}
+          </Link>
         </div>
       ) : (
         <div className="card mt-4 overflow-hidden">
@@ -71,12 +79,12 @@ export default async function AccountDashboardPage() {
                   {order.product_variant_name && (
                     <p className="truncate text-[11px] font-medium text-accent">{order.product_variant_name}</p>
                   )}
-                  <p className="text-[11px] text-ink-muted tabular">{order.order_number} — {formatDate(order.created_at)}</p>
+                  <p className="text-[11px] text-ink-muted tabular">{order.order_number} — {formatDate(order.created_at, locale)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <span className="hidden text-xs font-semibold text-ink tabular sm:block">{formatEGP(order.total_egp)}</span>
-                <StatusBadge status={order.status} />
+                <span className="hidden text-xs font-semibold text-ink tabular sm:block">{formatEGP(order.total_egp, locale)}</span>
+                <StatusBadge status={order.status} locale={locale} />
               </div>
             </Link>
           ))}

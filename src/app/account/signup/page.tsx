@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { getSignupRedirectUrl } from '@/lib/authRedirect';
 import { safeRedirectPath } from '@/lib/safeRedirect';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
 import { useLocale } from '@/components/LocaleProvider';
@@ -40,7 +41,7 @@ function SignupPageInner() {
       password,
       options: {
         data: { full_name: fullName.trim(), whatsapp: cleanWhatsapp },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeRedirectPath(searchParams.get('next'), '/account/dashboard'))}`,
+        emailRedirectTo: getSignupRedirectUrl(safeRedirectPath(searchParams.get('next'), '/account/dashboard')),
       },
     });
 

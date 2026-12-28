@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { getPasswordResetRedirectUrl } from '@/lib/authRedirect';
 import { PaylyWordmark } from '@/components/PaylyWordmark';
 import { useLocale } from '@/components/LocaleProvider';
 
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
     setError(null);
     const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/account/reset-password')}`;
+    const redirectTo = getPasswordResetRedirectUrl();
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
     setSubmitting(false);
     if (resetError) {

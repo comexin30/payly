@@ -1,4 +1,4 @@
-const PRODUCTION_SITE_URL = 'https://payly-snowy.vercel.app';
+const PRODUCTION_SITE_URL = 'https://paylyegp.store';
 
 /**
  * Returns the canonical site URL for Supabase auth redirects (password reset,

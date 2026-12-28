@@ -38,7 +38,15 @@ function CustomerLoginPageInner() {
 
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
-      setError(isAr ? 'الإيميل أو الباسورد غلط.' : 'Invalid email or password.');
+      if (/email not confirmed/i.test(signInError.message)) {
+        setError(
+          isAr
+            ? 'لازم تأكد إيميلك الأول من رابط التفعيل اللي بعتناهولك على الإيميل (راجع الـ Spam كمان).'
+            : 'Please confirm your email address using the link in your inbox (check spam too) before signing in.'
+        );
+      } else {
+        setError(isAr ? 'الإيميل أو الباسورد غلط.' : 'Invalid email or password.');
+      }
       setSubmitting(false);
       return;
     }

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { CustomerAccountType, Product, ProductVariant, PaymentMethod, SiteSettings } from '@/lib/types';
 import { formatEGP } from '@/lib/format';
 import { trackEvent } from '@/lib/analyticsClient';
+import { createClient } from '@/lib/supabase/client';
 import { useLocale } from '@/components/LocaleProvider';
 import { translateAccountType } from '@/lib/i18n/messages';
 
@@ -57,7 +58,14 @@ export function CheckoutForm({
   const [orderPaymentLink, setOrderPaymentLink] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<'amount' | 'recipient' | null>(null);
   const [couponCode, setCouponCode] = useState(() => (initialCoupon ?? '').trim().toUpperCase().slice(0, 60));
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; total: number } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountType?: 'percent' | 'fixed';
+    discountValue?: number;
+    subtotal: number;
+    discount: number;
+    total: number;
+  } | null>(null);
   const [couponMessage, setCouponMessage] = useState<string | null>(null);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [referralCode, setReferralCode] = useState('');
@@ -104,6 +112,30 @@ export function CheckoutForm({
     startedRef.current = true;
     trackEvent('checkout_started', { product_id: product.id, path: `/checkout/${product.slug}`, metadata: { product_variant_id: selectedVariant?.id ?? null } });
   }, [product.id, product.slug, selectedVariant?.id]);
+
+  // Pre-fill signed-in user details so personal coupons match visibly in the form.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (cancelled || !user) return;
+        const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+        const metaName = typeof meta.full_name === 'string' ? meta.full_name.trim() : '';
+        const metaWhatsapp = typeof meta.whatsapp === 'string' ? meta.whatsapp.replace(/\D/g, '').slice(0, 15) : '';
+        setForm((prev) => ({
+          ...prev,
+          customer_email: prev.customer_email || user.email || '',
+          customer_name: prev.customer_name || metaName,
+          customer_whatsapp: prev.customer_whatsapp || metaWhatsapp,
+        }));
+      } catch {
+        // Guest checkout proceeds normally.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   function clearFieldError(field: CheckoutField) {
     setFieldErrors((current) => {
@@ -170,8 +202,9 @@ export function CheckoutForm({
     return next;
   }
 
-  async function applyCoupon() {
-    if (!couponCode.trim()) {
+  async function validateCouponFor(codeToCheck: string, qty: number, emailToUse?: string) {
+    const cleanCode = codeToCheck.trim();
+    if (!cleanCode) {
       setAppliedCoupon(null);
       setCouponMessage(null);
       clearFieldError('coupon_code');
@@ -181,15 +214,16 @@ export function CheckoutForm({
     setCouponMessage(null);
     clearFieldError('coupon_code');
     try {
+      const candidateEmail = (emailToUse ?? form.customer_email).trim();
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           product_slug: product.slug,
           product_variant_id: selectedVariant?.id,
-          quantity: form.quantity,
-          code: couponCode.trim(),
-          email: EMAIL_PATTERN.test(form.customer_email.trim()) ? form.customer_email.trim() : undefined,
+          quantity: qty,
+          code: cleanCode,
+          email: EMAIL_PATTERN.test(candidateEmail) ? candidateEmail : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -198,13 +232,40 @@ export function CheckoutForm({
         setCouponMessage(data.error ?? (isAr ? 'الكوبون مش شغال.' : 'Coupon could not be applied.'));
         return;
       }
-      setAppliedCoupon({ code: data.code, discount: Number(data.discount_egp), total: Number(data.total_egp) });
-      setCouponMessage(isAr ? `تم تطبيق الكوبون ${data.code}.` : `Coupon ${data.code} applied.`);
+      const nextSubtotal = Number(data.subtotal_egp ?? computeSubtotal(qty));
+      const nextDiscount = Number(data.discount_egp);
+      const nextTotal = Number(data.total_egp);
+      setAppliedCoupon({
+        code: String(data.code),
+        discountType: data.discount_type === 'fixed' ? 'fixed' : 'percent',
+        discountValue: Number(data.discount_value ?? 0),
+        subtotal: nextSubtotal,
+        discount: nextDiscount,
+        total: nextTotal,
+      });
+      setCouponCode(String(data.code));
+      const pctLabel =
+        data.discount_type === 'percent' && Number(data.discount_value) > 0
+          ? ` (-${Number(data.discount_value)}%)`
+          : '';
+      setCouponMessage(
+        isAr
+          ? `تم تطبيق الكوبون ${data.code}${pctLabel} — خصم ${formatEGP(nextDiscount, 'ar')}.`
+          : `Coupon ${data.code}${pctLabel} applied — you save ${formatEGP(nextDiscount)}.`
+      );
     } catch {
       setCouponMessage(isAr ? 'مقدرناش نتحقق من الكوبون دلوقتي، جرب تاني.' : 'Could not check this coupon right now. Please try again.');
     } finally {
       setCheckingCoupon(false);
     }
+  }
+
+  function computeSubtotal(qty: number) {
+    return unitPrice * qty;
+  }
+
+  async function applyCoupon() {
+    await validateCouponFor(couponCode, form.quantity);
   }
 
   async function handleCreateOrder(e: React.FormEvent) {
@@ -261,11 +322,14 @@ export function CheckoutForm({
       setOrderNumber(data.order_number);
       setOrderTotal(Number(data.total_egp));
       if (data.coupon_code && Number(data.discount_egp) > 0) {
-        setAppliedCoupon({
+        setAppliedCoupon((prev) => ({
           code: String(data.coupon_code),
+          discountType: prev?.code === String(data.coupon_code) ? prev.discountType : undefined,
+          discountValue: prev?.code === String(data.coupon_code) ? prev.discountValue : undefined,
+          subtotal: Number(data.subtotal_egp ?? subtotal),
           discount: Number(data.discount_egp),
           total: Number(data.total_egp),
-        });
+        }));
       }
       setOrderToken(String(data.guest_token || '').trim());
       setOrderPaymentRecipient(String(data.payment_recipient || '').trim());
@@ -304,7 +368,14 @@ export function CheckoutForm({
         <div className="p-6">
           <p className="text-xs font-medium text-ink-muted">{isAr ? 'المبلغ المطلوب تحويله' : 'Amount to send'}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-3xl font-bold tracking-tight text-ink tabular">{formatEGP(payableTotal, locale)}</p>
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              {appliedCoupon && (
+                <span className="text-base font-medium text-ink-muted line-through tabular">
+                  {formatEGP(appliedCoupon.subtotal, locale)}
+                </span>
+              )}
+              <p className="text-3xl font-bold tracking-tight text-ink tabular">{formatEGP(payableTotal, locale)}</p>
+            </div>
             <button
               type="button"
               onClick={() => copyValue('amount', String(payableTotal))}
@@ -314,8 +385,14 @@ export function CheckoutForm({
             </button>
           </div>
           {appliedCoupon && (
-            <p className="mt-1 text-xs font-semibold text-accent">
-              {isAr ? `وفّرت ${formatEGP(appliedCoupon.discount, 'ar')} بكود ${appliedCoupon.code}.` : `You saved ${formatEGP(appliedCoupon.discount)} with ${appliedCoupon.code}.`}
+            <p className="mt-1 text-xs font-semibold text-accent tabular">
+              {appliedCoupon.discountType === 'percent' && appliedCoupon.discountValue
+                ? isAr
+                  ? `وفّرت ${formatEGP(appliedCoupon.discount, 'ar')} (-${appliedCoupon.discountValue}%) بكود ${appliedCoupon.code}.`
+                  : `You saved ${formatEGP(appliedCoupon.discount)} (-${appliedCoupon.discountValue}%) with ${appliedCoupon.code}.`
+                : isAr
+                ? `وفّرت ${formatEGP(appliedCoupon.discount, 'ar')} بكود ${appliedCoupon.code}.`
+                : `You saved ${formatEGP(appliedCoupon.discount)} with ${appliedCoupon.code}.`}
             </p>
           )}
 
@@ -405,10 +482,19 @@ export function CheckoutForm({
             )}
           </div>
           <div className="text-end">
-            <p className="text-2xl font-bold tracking-tight text-ink tabular">{formatEGP(total, locale)}</p>
+            {appliedCoupon && (
+              <p className="text-xs font-medium text-ink-muted line-through tabular">
+                {formatEGP(appliedCoupon.subtotal, locale)}
+              </p>
+            )}
+            <p className={`text-2xl font-bold tracking-tight tabular ${appliedCoupon ? 'text-accent-bright' : 'text-ink'}`}>
+              {formatEGP(total, locale)}
+            </p>
             {appliedCoupon && (
               <p className="text-[11px] font-semibold text-accent tabular">
-                {isAr ? `−${formatEGP(appliedCoupon.discount, 'ar')} خصم` : `−${formatEGP(appliedCoupon.discount)} saved`}
+                {appliedCoupon.discountType === 'percent' && appliedCoupon.discountValue
+                  ? `−${appliedCoupon.discountValue}% (−${formatEGP(appliedCoupon.discount, locale)})`
+                  : `−${formatEGP(appliedCoupon.discount, locale)}`}
               </p>
             )}
           </div>
@@ -497,9 +583,10 @@ export function CheckoutForm({
                 const raw = Number(e.target.value);
                 const next = Number.isFinite(raw) ? Math.max(1, Math.min(Math.trunc(raw), product.max_quantity)) : 1;
                 setForm({ ...form, quantity: next });
-                setAppliedCoupon(null);
-                setCouponMessage(null);
                 clearFieldError('quantity');
+                if (appliedCoupon?.code) {
+                  void validateCouponFor(appliedCoupon.code, next);
+                }
               }}
               aria-invalid={Boolean(fieldErrors.quantity)}
               aria-describedby={fieldErrors.quantity ? 'quantity-error' : 'quantity-hint'}
@@ -661,6 +748,29 @@ export function CheckoutForm({
             {fieldErrors.terms_accepted && <p id="terms_accepted-error" role="alert" className="field-error-text">{fieldErrors.terms_accepted}</p>}
           </div>
         </div>
+
+        {appliedCoupon && (
+          <div className="mt-5 space-y-2 rounded-xl border border-accent/35 bg-accent-pale/35 p-4 text-sm tabular">
+            <div className="flex items-center justify-between gap-3 text-ink-soft">
+              <span>{isAr ? 'السعر الأصلي' : 'Original price'}</span>
+              <span className="line-through text-ink-muted">{formatEGP(appliedCoupon.subtotal, locale)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 font-medium text-accent">
+              <span>
+                {isAr ? 'الخصم' : 'Discount'} ({appliedCoupon.code}
+                {appliedCoupon.discountType === 'percent' && appliedCoupon.discountValue
+                  ? ` · -${appliedCoupon.discountValue}%`
+                  : ''}
+                )
+              </span>
+              <span>−{formatEGP(appliedCoupon.discount, locale)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-accent/25 pt-2 text-base font-bold text-ink">
+              <span>{isAr ? 'الإجمالي النهائي' : 'Final total'}</span>
+              <span className="text-accent-bright">{formatEGP(appliedCoupon.total, locale)}</span>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="mt-5 rounded-lg border border-danger/20 bg-danger-bg px-4 py-3 text-sm font-medium text-danger">

@@ -199,7 +199,7 @@ export async function sendProductRequestAddedEmail({
 }): Promise<{ sent: boolean; reason?: 'not_configured' | 'send_failed'; error?: string }> {
   const resolved = resolveEmailProvider();
   const subject = "Your requested item is now live on Payly — here's 15% off!";
-  const storeUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://payly-snowy.vercel.app').replace(/\/+$/, '');
+  const storeUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://paylyegp.store').replace(/\/+$/, '');
 
   const text = [
     'Hi there,',

@@ -4,6 +4,8 @@ export interface CouponQuote {
   valid: boolean;
   code?: string;
   couponId?: string;
+  discountType?: 'percent' | 'fixed';
+  discountValue?: number;
   discountEgp: number;
   totalEgp: number;
   message?: string;
@@ -106,7 +108,15 @@ export async function quoteCoupon({
     return { valid: false, discountEgp: 0, totalEgp: subtotalEgp, message: 'The final payable total must be at least EGP 1.' };
   }
 
-  return { valid: true, code: coupon.code, couponId: coupon.id, discountEgp: discount, totalEgp: total };
+  return {
+    valid: true,
+    code: coupon.code,
+    couponId: coupon.id,
+    discountType: coupon.discount_type === 'fixed' ? 'fixed' : 'percent',
+    discountValue: Number(coupon.discount_value),
+    discountEgp: discount,
+    totalEgp: total,
+  };
 }
 
 export interface PublicPromo {

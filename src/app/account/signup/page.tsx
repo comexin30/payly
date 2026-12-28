@@ -51,7 +51,17 @@ function SignupPageInner() {
       return;
     }
 
-    if (!data.session) {
+    const isConfirmed = Boolean(
+      data.user?.email_confirmed_at ||
+      (data.user as { confirmed_at?: string | null } | null)?.confirmed_at
+    );
+
+    // Never allow an unverified user to continue straight into the dashboard
+    // even if Supabase returned a session before email confirmation.
+    if (!data.session || !isConfirmed) {
+      if (data.session) {
+        await supabase.auth.signOut();
+      }
       setNeedsConfirmation(true);
       setSubmitting(false);
       return;

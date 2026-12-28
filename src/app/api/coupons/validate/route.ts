@@ -46,19 +46,28 @@ export async function POST(req: NextRequest) {
     if (firstVariant) unitPrice = Number(firstVariant.price_egp);
   }
 
-  let email = parsed.data.email;
-  if (!email) {
-    try {
-      const sessionClient = await createServerClient();
-      const { data: { user } } = await sessionClient.auth.getUser();
-      if (user?.email) email = user.email;
-    } catch {
-      // Guest validation without email remains allowed for non-restricted coupons.
-    }
+  let authenticatedEmail: string | undefined;
+  try {
+    const sessionClient = await createServerClient();
+    const { data: { user } } = await sessionClient.auth.getUser();
+    if (user?.email) authenticatedEmail = user.email.trim();
+  } catch {
+    // Guest validation remains supported using the submitted email field.
   }
 
+  // Match POST /api/orders: when signed in, orders are always attributed to the
+  // verified session email, so validate coupon ownership against the same email.
+  const effectiveEmail = authenticatedEmail || parsed.data.email?.trim() || undefined;
+
   const subtotal = computeOrderTotal(unitPrice, parsed.data.quantity);
-  const quote = await quoteCoupon({ code: parsed.data.code, subtotalEgp: subtotal, customerEmail: email });
+  const quote = await quoteCoupon({ code: parsed.data.code, subtotalEgp: subtotal, customerEmail: effectiveEmail });
   if (!quote.valid) return NextResponse.json({ error: quote.message }, { status: 400 });
-  return NextResponse.json({ code: quote.code, subtotal_egp: subtotal, discount_egp: quote.discountEgp, total_egp: quote.totalEgp });
+  return NextResponse.json({
+    code: quote.code,
+    discount_type: quote.discountType,
+    discount_value: quote.discountValue,
+    subtotal_egp: subtotal,
+    discount_egp: quote.discountEgp,
+    total_egp: quote.totalEgp,
+  });
 }

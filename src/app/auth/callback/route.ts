@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
+import type { CookieOptions } from '@supabase/ssr';
 import type { EmailOtpType } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { safeRedirectPath } from '@/lib/safeRedirect';
 import { getAuthSiteUrl } from '@/lib/authRedirect';
 
@@ -13,9 +14,16 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   'email',
 ]);
 
+const ALLOWED_ORIGINS_HOSTS = new Set([
+  'paylyegp.store',
+  'www.paylyegp.store',
+  'payly-snowy.vercel.app',
+  'localhost',
+  '127.0.0.1',
+]);
+
 function resolveRedirectOrigin(request: NextRequest): string {
-  const host = request.nextUrl.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') {
+  if (ALLOWED_ORIGINS_HOSTS.has(request.nextUrl.hostname)) {
     return request.nextUrl.origin;
   }
   return getAuthSiteUrl();
@@ -40,29 +48,53 @@ export async function GET(request: NextRequest) {
   const defaultNext = rawType === 'recovery' ? '/account/reset-password' : '/account/dashboard';
   const next = safeRedirectPath(rawNext, defaultNext);
 
-  const supabase = await createClient();
+  const pendingCookies: { name: string; value: string; options: CookieOptions }[] = [];
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
+            pendingCookies.push({ name, value, options });
+          });
+        },
+      },
+    }
+  );
+
+  function redirectWithCookies(path: string) {
+    const response = NextResponse.redirect(new URL(path, origin));
+    pendingCookies.forEach(({ name, value, options }) => {
+      response.cookies.set(name, value, options);
+    });
+    return response;
+  }
 
   if (errorParam || errorCode) {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      return NextResponse.redirect(new URL(next, origin));
+      return redirectWithCookies(next);
     }
-    return NextResponse.redirect(new URL('/account/login?error=expired_link', origin));
+    return redirectWithCookies('/account/login?error=expired_link');
   }
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      // If a browser double-request or prefetch already exchanged this code,
-      // proceed normally instead of falsely showing "expired link".
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        return NextResponse.redirect(new URL(next, origin));
+        return redirectWithCookies(next);
       }
       console.error('auth callback exchangeCodeForSession failed', error.message);
-      return NextResponse.redirect(new URL('/account/login?error=expired_link', origin));
+      return redirectWithCookies('/account/login?error=expired_link');
     }
-    return NextResponse.redirect(new URL(next, origin));
+    return redirectWithCookies(next);
   }
 
   if (tokenHash && rawType && ALLOWED_OTP_TYPES.has(rawType as EmailOtpType)) {
@@ -72,7 +104,6 @@ export async function GET(request: NextRequest) {
       type: otpType,
     });
 
-    // Newer Supabase Auth templates may emit signup confirmation hashes as type='email'.
     if (error && otpType === 'signup') {
       const retry = await supabase.auth.verifyOtp({
         token_hash: tokenHash,
@@ -84,18 +115,18 @@ export async function GET(request: NextRequest) {
     if (error) {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        return NextResponse.redirect(new URL(next, origin));
+        return redirectWithCookies(next);
       }
       console.error('auth callback verifyOtp failed', { type: otpType, message: error.message });
-      return NextResponse.redirect(new URL('/account/login?error=expired_link', origin));
+      return redirectWithCookies('/account/login?error=expired_link');
     }
-    return NextResponse.redirect(new URL(next, origin));
+    return redirectWithCookies(next);
   }
 
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
-    return NextResponse.redirect(new URL(next, origin));
+    return redirectWithCookies(next);
   }
 
-  return NextResponse.redirect(new URL('/account/login?error=invalid_link', origin));
+  return redirectWithCookies('/account/login?error=invalid_link');
 }

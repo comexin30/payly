@@ -111,22 +111,49 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-let cachedProvider: EmailProvider | null | undefined;
-
-/** Resolves the configured provider once per process, from env vars. */
-function getProvider(): EmailProvider | null {
-  if (cachedProvider !== undefined) return cachedProvider;
-
-  const providerName = process.env.EMAIL_PROVIDER ?? 'resend';
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || process.env.FROM_EMAIL;
-
-  if (providerName === 'resend' && apiKey && from) {
-    cachedProvider = createResendProvider(apiKey, from);
-  } else {
-    cachedProvider = null;
+function cleanEnv(value: string | undefined): string {
+  if (!value) return '';
+  let trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
   }
-  return cachedProvider;
+  return trimmed;
+}
+
+/** Resolves the configured provider directly from runtime env vars (no stale null cache). */
+function resolveEmailProvider():
+  | { provider: EmailProvider; error?: undefined }
+  | { provider: null; error: string } {
+  const providerName = cleanEnv(process.env.EMAIL_PROVIDER).toLowerCase() || 'resend';
+  const apiKey = cleanEnv(process.env.RESEND_API_KEY);
+  const from =
+    cleanEnv(process.env.EMAIL_FROM) ||
+    cleanEnv(process.env.FROM_EMAIL) ||
+    cleanEnv(process.env.RESEND_FROM) ||
+    cleanEnv(process.env.RESEND_FROM_EMAIL);
+
+  if (providerName !== 'resend') {
+    return {
+      provider: null,
+      error: `Unsupported EMAIL_PROVIDER="${providerName}" (set EMAIL_PROVIDER=resend or remove it).`,
+    };
+  }
+
+  if (!apiKey || !from) {
+    const missing: string[] = [];
+    if (!apiKey) missing.push('RESEND_API_KEY');
+    if (!from) missing.push('EMAIL_FROM (or FROM_EMAIL)');
+    const runtimeEnv = process.env.VERCEL_ENV || process.env.NODE_ENV || 'unknown';
+    return {
+      provider: null,
+      error: `Missing or empty in ${runtimeEnv}: ${missing.join(', ')}. Check Vercel → Settings → Environment Variables (ensure the existing key has a non-empty value for this environment) and redeploy.`,
+    };
+  }
+
+  return { provider: createResendProvider(apiKey, from) };
 }
 
 /**
@@ -142,23 +169,21 @@ export async function notify(event: NotificationEvent): Promise<boolean> {
   const text = bodyText(event);
   const html = renderHtml(subject, text);
 
-  const provider = getProvider();
-  if (!provider) {
-    console.warn(
-      `[notify] EMAIL DELIVERY DISABLED (no RESEND_API_KEY/EMAIL_FROM configured) — would have emailed ${event.to}: "${subject}"`
-    );
+  const resolved = resolveEmailProvider();
+  if (!resolved.provider) {
+    console.warn(`[notify] EMAIL DELIVERY DISABLED (${resolved.error}) — would have emailed ${event.to}: "${subject}"`);
     return false;
   }
 
   try {
-    await provider.send({ to: event.to, subject, html, text });
+    await resolved.provider.send({ to: event.to, subject, html, text });
     return true;
   } catch (err) {
     // Notification failures must never break the underlying order/payment
     // flow. Callers await the attempt so serverless runtimes cannot terminate
     // it after the response, while this helper converts provider failures to
     // a logged false result rather than throwing.
-    console.error(`[notify] failed to send via ${provider.name}:`, err);
+    console.error(`[notify] failed to send via ${resolved.provider.name}:`, err);
     return false;
   }
 }
@@ -172,7 +197,7 @@ export async function sendProductRequestAddedEmail({
   productName: string;
   couponCode: string;
 }): Promise<{ sent: boolean; reason?: 'not_configured' | 'send_failed'; error?: string }> {
-  const provider = getProvider();
+  const resolved = resolveEmailProvider();
   const subject = "Your requested item is now live on Payly — here's 15% off!";
   const storeUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://payly-snowy.vercel.app').replace(/\/+$/, '');
 
@@ -230,23 +255,21 @@ export async function sendProductRequestAddedEmail({
   </body>
 </html>`;
 
-  if (!provider) {
-    console.warn(
-      `[notify] EMAIL DELIVERY DISABLED (missing RESEND_API_KEY or EMAIL_FROM/FROM_EMAIL) — would have emailed ${to}: "${subject}" (${couponCode})`
-    );
+  if (!resolved.provider) {
+    console.warn(`[notify] EMAIL DELIVERY DISABLED (${resolved.error}) — would have emailed ${to}: "${subject}" (${couponCode})`);
     return {
       sent: false,
       reason: 'not_configured',
-      error: 'Email provider not configured. Add RESEND_API_KEY and EMAIL_FROM (or FROM_EMAIL) to your environment variables.',
+      error: resolved.error,
     };
   }
 
   try {
-    await provider.send({ to, subject, html, text });
+    await resolved.provider.send({ to, subject, html, text });
     return { sent: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[notify] failed to send product request added email via ${provider.name}:`, message);
+    console.error(`[notify] failed to send product request added email via ${resolved.provider.name}:`, message);
     return { sent: false, reason: 'send_failed', error: message };
   }
 }

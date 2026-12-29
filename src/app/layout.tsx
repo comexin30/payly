@@ -4,6 +4,7 @@ import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { PromoBanner } from '@/components/PromoBanner';
+import { SuggestionPromoBanner } from '@/components/SuggestionPromoBanner';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { LocaleProvider } from '@/components/LocaleProvider';
 import { ChatWidget } from '@/components/ChatWidget';
@@ -121,6 +122,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
           <div className="flex min-h-screen flex-col overflow-x-clip">
             {promo && <PromoBanner promo={promo} />}
+            <SuggestionPromoBanner />
             <Navbar brandName={settings.brand_name} />
             <main id="main-content" className="flex-1" tabIndex={-1}>{children}</main>
             <Footer settings={settings} />

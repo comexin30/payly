@@ -333,6 +333,7 @@ export function CheckoutForm({
       }
       setOrderToken(String(data.guest_token || '').trim());
       setOrderPaymentRecipient(String(data.payment_recipient || '').trim());
+      window.dispatchEvent(new Event('payly:promo-updated'));
       setOrderPaymentLink(data.payment_link ? String(data.payment_link).trim() : null);
       setStep('pay');
     } catch (err) {

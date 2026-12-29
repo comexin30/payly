@@ -5,7 +5,7 @@ import { getRecentApprovedReviews } from '@/lib/reviews';
 import { HomeCatalogSection } from '@/components/HomeCatalogSection';
 import { FaqAccordion } from '@/components/FaqAccordion';
 import { formatDate, formatEGP } from '@/lib/format';
-import { whatsappHref } from '@/lib/whatsapp';
+import { OpenChatButton } from '@/components/OpenChatButton';
 import { getServerLocale } from '@/lib/i18n/server';
 
 function GoldCheck() {
@@ -46,17 +46,6 @@ export default async function HomePage() {
     getServerLocale(),
   ]);
   const isAr = locale === 'ar';
-
-  const whatsappGeneralHref = whatsappHref(
-    settings.support_whatsapp,
-    isAr ? 'أهلاً Payly، عندي سؤال قبل ما أعمل تحويل.' : 'Hi Payly, I have a question before transferring.'
-  );
-  const whatsappRequestHref = whatsappHref(
-    settings.support_whatsapp,
-    isAr
-      ? 'أهلاً Payly، حابب أطلب اشتراك تطبيق مش موجود حالياً على الموقع.'
-      : "Hi Payly, I'd like to request an app subscription that isn't listed yet."
-  );
 
   const steps = isAr
     ? [
@@ -242,7 +231,7 @@ export default async function HomePage() {
       </section>
 
       {/* 2. Single Unified Catalog Section with Category Filter Tabs + Request an App card */}
-      <HomeCatalogSection products={products} whatsappRequestHref={whatsappRequestHref} />
+      <HomeCatalogSection products={products} />
 
       {/* 3. Single How Settlement Works 4-step section */}
       <section id="how-it-works" className="container-page py-4 sm:py-6">
@@ -391,16 +380,9 @@ export default async function HomePage() {
                   <Link href="/support" className="font-semibold text-accent-bright hover:underline">
                     {isAr ? 'صفحة الدعم' : 'Support page'}
                   </Link>
-                  {whatsappGeneralHref && (
-                    <a
-                      href={whatsappGeneralHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-accent-bright hover:underline"
-                    >
-                      {isAr ? 'واتساب' : 'WhatsApp'}
-                    </a>
-                  )}
+                  <OpenChatButton view="chat" className="font-semibold text-accent-bright hover:underline">
+                    {isAr ? 'دردشة مباشرة' : 'Live chat'}
+                  </OpenChatButton>
                 </div>
               </div>
             </div>
@@ -459,20 +441,9 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            {whatsappGeneralHref ? (
-              <a
-                href={whatsappGeneralHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-              >
-                {isAr ? 'ابعتلنا على واتساب' : 'Message us on WhatsApp'}
-              </a>
-            ) : (
-              <Link href="/support" className="btn-primary">
-                {isAr ? 'تواصل مع الدعم' : 'Message support'}
-              </Link>
-            )}
+            <OpenChatButton view="chat" className="btn-primary">
+              {isAr ? 'ابدأ دردشة مباشرة' : 'Start live chat'}
+            </OpenChatButton>
             <Link href="/services" className="btn-secondary">
               {isAr ? 'تصفح كل المنتجات' : 'Browse all products'}
             </Link>

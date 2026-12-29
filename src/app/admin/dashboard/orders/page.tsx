@@ -73,7 +73,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     <div>
       <h1 className="text-2xl font-extrabold">Orders</h1>
       <p className="mt-2 text-sm leading-6 text-ink-soft">
-        Payment confirmation always uses the explicit Verify payment action. Status changes never verify money automatically.
+        Click any order number to inspect payment screenshots, reject transfers, or add delivery details. Use the status menu or Verify button to advance orders cleanly through each step.
       </p>
 
       <form className="card mt-5 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-6">

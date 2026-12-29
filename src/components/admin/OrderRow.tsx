@@ -17,19 +17,28 @@ import {
 
 const FULFILLMENT_METHODS = Object.keys(FULFILLMENT_METHOD_LABEL) as FulfillmentMethod[];
 
-// Mirrors the server-side ALLOWED_TRANSITIONS in
-// /api/admin/orders/[id]/status — kept here only to avoid offering options
-// the server will reject; the server remains the source of truth.
-const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  pending_payment: ['cancelled'],
-  payment_verification: [],
-  payment_confirmed: ['processing'],
-  processing: [],
-  fulfilled: ['completed'],
-  completed: [],
-  cancelled: [],
-  refunded: [],
-};
+// Computes all valid forward statuses selectable directly from the row's
+// status dropdown. Every transition is still executed step-by-step through
+// the dedicated atomic server endpoints (verify payment, status change,
+// fulfillment) so audit history and customer emails stay consistent.
+function getSelectableStatuses(currentStatus: OrderStatus, hasPendingPayment: boolean): OrderStatus[] {
+  switch (currentStatus) {
+    case 'pending_payment':
+      return ['pending_payment', 'cancelled'];
+    case 'payment_verification':
+      return hasPendingPayment
+        ? ['payment_verification', 'payment_confirmed', 'processing', 'fulfilled', 'completed']
+        : ['payment_verification'];
+    case 'payment_confirmed':
+      return ['payment_confirmed', 'processing', 'fulfilled', 'completed'];
+    case 'processing':
+      return ['processing', 'fulfilled', 'completed'];
+    case 'fulfilled':
+      return ['fulfilled', 'completed'];
+    default:
+      return [currentStatus];
+  }
+}
 
 export function OrderRow({
   order,
@@ -37,7 +46,15 @@ export function OrderRow({
   order: Order & { payments: Payment[]; fulfillments?: Fulfillment[]; refunds?: RefundRecord[] };
 }) {
   const router = useRouter();
+  // Most recent payment submission, if any.
+  const payment = [...(order.payments ?? [])].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  )[0];
+
   const [status, setStatus] = useState(order.status);
+  const [paymentStatus, setPaymentStatus] = useState<Payment['verification_status'] | null>(
+    payment?.verification_status ?? null
+  );
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,26 +104,116 @@ export function OrderRow({
     }
   }
 
-  // Most recent payment submission, if any.
-  const payment = [...(order.payments ?? [])].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  )[0];
-
-  async function updateStatus(next: OrderStatus, note?: string) {
+  async function handleStatusChange(target: OrderStatus) {
+    if (target === status) return;
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/admin/orders/${order.id}/status`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: next, note }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setSaving(false);
-    if (res.ok) {
-      setStatus(next);
+    setToast(null);
+
+    try {
+      let current: OrderStatus = status;
+
+      if (current === 'pending_payment' && target === 'cancelled') {
+        const res = await fetch(`/api/admin/orders/${order.id}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'cancelled' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? 'Could not cancel order.');
+          router.refresh();
+          return;
+        }
+        current = 'cancelled';
+        setStatus('cancelled');
+      }
+
+      if (
+        current === 'payment_verification' &&
+        ['payment_confirmed', 'processing', 'fulfilled', 'completed'].includes(target)
+      ) {
+        if (!payment) {
+          setError('No pending payment submission found to verify.');
+          return;
+        }
+        const res = await fetch(`/api/admin/payments/${payment.id}/verify`, { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? 'Could not verify payment.');
+          router.refresh();
+          return;
+        }
+        current = 'payment_confirmed';
+        setStatus('payment_confirmed');
+        setPaymentStatus('verified');
+      }
+
+      if (
+        current === 'payment_confirmed' &&
+        ['processing', 'fulfilled', 'completed'].includes(target)
+      ) {
+        const res = await fetch(`/api/admin/orders/${order.id}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'processing' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? 'Could not move order to processing.');
+          router.refresh();
+          return;
+        }
+        current = 'processing';
+        setStatus('processing');
+      }
+
+      if (
+        current === 'processing' &&
+        ['fulfilled', 'completed'].includes(target)
+      ) {
+        const res = await fetch(`/api/admin/orders/${order.id}/fulfillment`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            method: fMethod || null,
+            delivery_details: fDelivery || null,
+            customer_instructions: fInstructions || null,
+            admin_notes: fAdminNotes || null,
+            mark_fulfilled: true,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? 'Could not mark order as fulfilled.');
+          router.refresh();
+          return;
+        }
+        current = 'fulfilled';
+        setStatus('fulfilled');
+      }
+
+      if (current === 'fulfilled' && target === 'completed') {
+        const res = await fetch(`/api/admin/orders/${order.id}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'completed' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? 'Could not mark order as completed.');
+          router.refresh();
+          return;
+        }
+        setStatus('completed');
+      }
+
       router.refresh();
-    } else {
-      setError(data.error ?? 'Could not update status.');
+    } catch {
+      setError('Network error while updating order status.');
+      router.refresh();
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -144,6 +251,7 @@ export function OrderRow({
     setSaving(false);
     if (res.ok) {
       setStatus('payment_confirmed');
+      setPaymentStatus('verified');
       router.refresh();
     } else setError(data.error ?? 'Could not verify payment.');
   }
@@ -164,6 +272,7 @@ export function OrderRow({
     setSaving(false);
     if (res.ok) {
       setStatus('pending_payment');
+      setPaymentStatus('rejected');
       setRejecting(false);
       setRejectReason('');
       router.refresh();
@@ -207,7 +316,8 @@ export function OrderRow({
     }
   }
 
-  const nextOptions = [status, ...ALLOWED_TRANSITIONS[status]];
+  const hasPendingPayment = Boolean(payment && paymentStatus === 'pending');
+  const nextOptions = getSelectableStatuses(status, hasPendingPayment);
 
   if (deleted) {
     return toast ? (
@@ -238,12 +348,12 @@ export function OrderRow({
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Product</span><span>{order.product?.name ?? '—'}{order.product_variant_name ? <span className="mt-0.5 block text-[11px] font-medium text-accent">{order.product_variant_name}</span> : null}{order.account_type ? <span className="mt-1 inline-flex rounded border border-accent/25 bg-accent-pale px-1.5 py-0.5 text-[10px] font-semibold text-accent-bright">{order.account_type === 'new' ? 'New account' : 'Existing account'}</span> : null}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink md:table-cell md:px-4 md:py-3"><span className="text-xs text-ink-soft md:hidden">Total</span><span>EGP {order.total_egp}</span></td>
         <td className="flex justify-between gap-3 px-1 py-1.5 text-ink-soft capitalize md:table-cell md:px-4 md:py-3"><span className="text-xs normal-case text-ink-soft md:hidden">Method</span><span>{order.payment_method ?? '—'}</span></td>
-        <td className="flex items-start justify-between gap-3 px-1 py-1.5 md:table-cell md:px-4 md:py-3"><span className="pt-1 text-xs text-ink-soft md:hidden">Status</span><div className="flex min-w-0 items-center gap-2">
+        <td className="flex items-start justify-between gap-3 px-1 py-1.5 md:table-cell md:px-4 md:py-3"><span className="pt-1 text-xs text-ink-soft md:hidden">Status</span><div className="flex min-w-0 flex-wrap items-center gap-2">
           <select
             value={status}
             disabled={saving}
-            onChange={(e) => updateStatus(e.target.value as OrderStatus)}
-            className="rounded-lg border border-line bg-recessed px-2 py-1 text-xs text-ink"
+            onChange={(e) => handleStatusChange(e.target.value as OrderStatus)}
+            className="rounded-lg border border-line bg-recessed px-2 py-1 text-xs text-ink disabled:opacity-60"
           >
             {nextOptions.map((s) => (
               <option key={s} value={s}>
@@ -251,6 +361,17 @@ export function OrderRow({
               </option>
             ))}
           </select>
+          {status === 'payment_verification' && hasPendingPayment && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={verifyPayment}
+              title="Approve & verify this payment"
+              className="shrink-0 rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent transition hover:opacity-90 disabled:opacity-60"
+            >
+              {saving ? '…' : 'Verify'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setConfirmDeleteOpen(true)}
@@ -268,6 +389,13 @@ export function OrderRow({
          </div>
         </td>
       </tr>
+      {error && !open && (
+        <tr className="block md:table-row">
+          <td colSpan={6} role="alert" className="block bg-danger-bg px-4 py-2 text-xs text-danger md:table-cell">
+            {error}
+          </td>
+        </tr>
+      )}
       {open && (
         <tr className="block md:table-row">
           <td id={`order-details-${order.id}`} colSpan={6} className="block bg-paper-dim/40 px-4 py-4 md:table-cell">
@@ -284,7 +412,7 @@ export function OrderRow({
                   {whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) && (
                     <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, this is Payly regarding order ${order.order_number}.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-elevated">WhatsApp customer</a>
                   )}
-                  {payment?.verification_status === 'verified' && whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your payment for ${order.order_number} has been verified. We are preparing your subscription now.`) && (
+                  {paymentStatus === 'verified' && whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your payment for ${order.order_number} has been verified. We are preparing your subscription now.`) && (
                     <a href={whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your payment for ${order.order_number} has been verified. We are preparing your subscription now.`) ?? '#'} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-elevated">Send verified update</a>
                   )}
                   {['fulfilled','completed'].includes(status) && whatsappHref(order.customer_whatsapp, `Hi ${order.customer_name}, your Payly order ${order.order_number} has been fulfilled. You can view the delivery details in your Payly account/order tracking page.`) && (
@@ -312,7 +440,7 @@ export function OrderRow({
                   <p className="text-ink-soft">
                     Payment reference{' '}
                     <span className="ml-1 rounded bg-paper-dim px-1.5 py-0.5 text-xs capitalize text-ink-soft">
-                      {payment.verification_status}
+                      {paymentStatus ?? payment.verification_status}
                     </span>
                   </p>
                   <p className="text-ink">
@@ -343,7 +471,7 @@ export function OrderRow({
                     </a>
                   )}
 
-                  {payment.verification_status === 'pending' && (
+                  {paymentStatus === 'pending' && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button
                         type="button"

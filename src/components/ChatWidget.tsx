@@ -598,8 +598,8 @@ export function ChatWidget() {
                   </h4>
                   <p className="mt-2 max-w-[26ch] text-xs leading-5 text-ink-soft">
                     {isAr
-                      ? 'شكراً إنك شاركتنا اقتراحك. هنراجع الطلب ونحاول نوفره في المتجر قريب جداً.'
-                      : 'Thanks for the suggestion. Our team reviews every request and works to add popular items soon.'}
+                      ? 'شكراً إنك شاركتنا اقتراحك. هنراجع الطلب ونحاول نوفره في المتجر قريب جداً. لو سبت إيميلك، راجع مجلد الـ Spam كمان لو مش لاقي الإيميل في صندوق الوارد.'
+                      : "Thanks for the suggestion. Our team reviews every request and works to add popular items soon. If you shared your email, check your spam/junk folder too if you don't see our email in your inbox."}
                   </p>
                   <button
                     type="button"

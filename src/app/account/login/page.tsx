@@ -36,8 +36,8 @@ function CustomerLoginPageInner() {
         : 'That sign-in link is invalid.'
       : callbackError === 'unverified'
       ? isAr
-        ? 'لازم تأكد إيميلك الأول قبل ما تدخل على حسابك. راجع بريدك ومجلد الـ Spam.'
-        : 'Please verify your email address before accessing your account. Check your inbox and spam folder.'
+        ? 'لازم تأكد إيميلك الأول قبل ما تدخل على حسابك. لو مش لاقي الإيميل في صندوق الوارد، راجع مجلد الـ Spam.'
+        : "Please verify your email address before accessing your account. If you can't find the email in your inbox, please check your spam/junk folder."
       : null;
 
   useEffect(() => {
@@ -71,8 +71,8 @@ function CustomerLoginPageInner() {
           setShowResend(true);
           setError(
             isAr
-              ? 'لازم تأكد إيميلك الأول من رابط التفعيل اللي بعتناهولك على الإيميل (راجع الـ Spam كمان).'
-              : 'Please confirm your email address using the link in your inbox (check spam too) before signing in.'
+              ? 'لازم تأكد إيميلك الأول من رابط التفعيل اللي بعتناهولك. لو مش لاقي الإيميل في صندوق الوارد، راجع مجلد الـ Spam.'
+              : "Please confirm your email address using the link we sent. If you can't find it in your inbox, please check your spam/junk folder."
           );
         } else {
           setError(isAr ? 'الإيميل أو الباسورد غلط.' : 'Invalid email or password.');
@@ -90,8 +90,8 @@ function CustomerLoginPageInner() {
         setShowResend(true);
         setError(
           isAr
-            ? 'لازم تأكد إيميلك الأول قبل ما تسجّل دخول. اضغط على إعادة إرسال رابط التأكيد.'
-            : 'Please verify your email address before signing in. Use the button below to resend the confirmation email.'
+            ? 'لازم تأكد إيميلك الأول قبل ما تسجّل دخول. اضغط على إعادة إرسال رابط التأكيد — ولو مش لاقي الإيميل في صندوق الوارد، راجع مجلد الـ Spam.'
+            : "Please verify your email address before signing in. Use the button below to resend the confirmation email, and check your spam/junk folder if you can't find it in your inbox."
         );
         return;
       }
@@ -133,8 +133,8 @@ function CustomerLoginPageInner() {
       }
       setResendMessage(
         isAr
-          ? 'تم إرسال رابط تأكيد جديد. راجع بريدك ومجلد الـ Spam.'
-          : 'Confirmation email resent! Check your inbox and spam folder.'
+          ? 'تم إرسال رابط تأكيد جديد. لو مش لاقيه في صندوق الوارد، راجع مجلد الـ Spam.'
+          : "Confirmation email resent! If you can't find it in your inbox, please check your spam/junk folder."
       );
     } catch (err) {
       console.error('login resend threw', err);

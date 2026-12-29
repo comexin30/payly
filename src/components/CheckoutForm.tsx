@@ -456,6 +456,12 @@ export function CheckoutForm({
             </p>
           </div>
 
+          <p className="mt-3 text-xs leading-5 text-ink-soft">
+            {isAr
+              ? 'بعتنالك كمان تأكيد الطلب على إيميلك — لو مش لاقيه في صندوق الوارد، راجع مجلد الـ Spam.'
+              : "We also emailed your order confirmation — if you can't find it in your inbox, please check your spam/junk folder."}
+          </p>
+
           <button
             onClick={() => orderToken && router.push(`/checkout/confirm/${orderNumber}?token=${encodeURIComponent(orderToken)}`)}
             disabled={!orderToken}

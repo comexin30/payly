@@ -56,9 +56,9 @@ export default function ForgotPasswordPage() {
           <div className="mt-4">
             <p className="text-sm leading-6 text-ink-soft">
               {isAr ? (
-                <>لو في حساب مسجل بـ <strong className="text-ink">{email}</strong>، بعتنالك رابط استعادة كلمة السر. راجع إيميلك ومجلد الـ Spam.</>
+                <>لو في حساب مسجل بـ <strong className="text-ink">{email}</strong>، بعتنالك رابط استعادة كلمة السر. لو مش لاقيه في صندوق الوارد، راجع مجلد الـ Spam.</>
               ) : (
-                <>If an account exists for <strong className="text-ink">{email}</strong>, a password-reset link has been sent. Check your inbox and spam folder.</>
+                <>If an account exists for <strong className="text-ink">{email}</strong>, a password-reset link has been sent. If you can&apos;t find it in your inbox, please check your spam/junk folder.</>
               )}
             </p>
             <Link href="/account/login" className="btn-secondary mt-6 w-full">

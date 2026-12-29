@@ -38,8 +38,8 @@ export function SupportForm() {
     return (
       <div className="card mt-8 max-w-lg p-6 text-sm text-ink-soft">
         {isAr
-          ? 'شكراً ليك — رسالتك وصلتنا وهنرد عليك على الإيميل.'
-          : 'Thanks — we received your message and will get back to you by email.'}
+          ? 'شكراً ليك — رسالتك وصلتنا وهنرد عليك على الإيميل. لو مش لاقي ردّنا في صندوق الوارد، راجع مجلد الـ Spam.'
+          : "Thanks — we received your message and will reply by email. If you can't find our reply in your inbox, please check your spam/junk folder."}
       </div>
     );
   }

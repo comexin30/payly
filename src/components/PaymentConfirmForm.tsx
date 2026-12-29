@@ -51,7 +51,9 @@ export function PaymentConfirmForm({
           {isAr ? 'تم إرسال إثبات التحويل للمراجعة.' : 'Payment submitted for verification.'}
         </p>
         <p className="mt-2 text-sm text-ink-soft">
-          {isAr ? 'هنحدّث حالة طلبك أول ما شخص من فريقنا يراجع التحويل.' : "We'll update your order once a person checks the transfer."}
+          {isAr
+            ? 'هنحدّث حالة طلبك أول ما شخص من فريقنا يراجع التحويل. بعتنالك كمان تأكيد على إيميلك — لو مش لاقيه في صندوق الوارد، راجع مجلد الـ Spam.'
+            : "We'll update your order once a person checks the transfer. We also sent a confirmation to your email — check your spam/junk folder if you can't find it in your inbox."}
         </p>
         <button onClick={() => router.replace(`/orders/track/${trackingToken}`)} className="btn-primary mt-5">
           {isAr ? 'تابع حالة الطلب' : 'View order status'}

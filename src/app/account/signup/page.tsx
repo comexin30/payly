@@ -121,8 +121,8 @@ function SignupPageInner() {
       }
       setResendMessage(
         isAr
-          ? 'تم إعادة إرسال رابط التأكيد. راجع إيميلك ومجلد الـ Spam.'
-          : 'Confirmation email resent! Please check your inbox and spam folder.'
+          ? 'تم إعادة إرسال رابط التأكيد! لو مش لاقيه في صندوق الوارد، راجع مجلد الـ Spam.'
+          : "Confirmation email resent! If you can't find it in your inbox, please check your spam/junk folder."
       );
     } catch (err) {
       console.error('signup resend threw', err);
@@ -147,8 +147,8 @@ function SignupPageInner() {
           </h1>
           <p className="mt-3 text-sm leading-6 text-ink-soft">
             {isAr
-              ? `بعتنالك رابط تأكيد على ${email}. أكّد إيميلك وبعدها سجّل دخول.`
-              : `We sent a confirmation link to ${email}. Confirm your address, then sign in below.`}
+              ? `بعتنالك رابط تأكيد على ${email}. أكّد إيميلك وبعدها سجّل دخول. لو مش لاقي الإيميل في صندوق الوارد، راجع مجلد الـ Spam.`
+              : `We sent a confirmation link to ${email}. Confirm your address, then sign in below. If you can't find the email in your inbox, please check your spam/junk folder.`}
           </p>
           {resendMessage && (
             <p role="status" className="mt-4 rounded-lg border border-accent/35 bg-accent-pale px-3 py-2 text-xs text-accent-bright">
